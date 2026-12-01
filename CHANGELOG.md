@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Phase 13: recorded the `v1.0.0-rc.2` Windows check (`update --check` reports no newer release).
+
 ## [1.0.0-rc.2] - 2026-12-01
 
 ### Fixed
