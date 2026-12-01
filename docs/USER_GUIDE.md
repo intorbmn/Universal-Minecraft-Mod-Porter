@@ -128,7 +128,7 @@ This prints a newer release tag and URL; it never downloads or installs anything
 ## 9. Troubleshooting
 
 ### Java version mismatch
-Check java -version and ./gradlew --version (Windows: gradlew.bat --version). Install the JDK required by the target Minecraft/loader, set JAVA_HOME and ensure the Gradle toolchain agrees. As a rule of thumb, Minecraft 1.18–1.20.4 commonly uses Java 17 and 1.20.5+ uses Java 21; older targets may require older runtimes. Follow the exact loader/project requirements.
+Check java -version and ./gradlew --version (Windows: gradlew.bat --version). Install the JDK required by the target Minecraft/loader, set JAVA_HOME and ensure the Gradle toolchain agrees. As a rule of thumb, Minecraft 1.18–1.20.4 commonly uses Java 17 and 1.20.5+ uses Java 21; older targets may require older runtimes. Follow the exact loader/project requirements. `Unsupported class file major version N` means the JDK running Gradle is newer than that Gradle version supports (69 = Java 25, 65 = Java 21): run the build with the JDK the project expects, or upgrade the Gradle wrapper.
 
 ### Gradle wrapper or build failure
 Run the wrapper --version command, confirm wrapper files exist, and inspect the first meaningful compiler/configuration error. Preserve logs before cleaning build output. Prefer GitHub builds for untrusted source because local Gradle scripts run with your user permissions.

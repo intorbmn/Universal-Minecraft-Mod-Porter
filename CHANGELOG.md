@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Documentation
+- Phase 13 marked COMPLETED: MCP connect and demo-port smoke with the released `v1.0.0-rc.2` binary passed on Windows; install docs checked against the rc.2 assets.
+- Troubleshooting: what `Unsupported class file major version` means.
+
+### Documentation
 - Phase 13: recorded the `v1.0.0-rc.2` Windows check (`update --check` reports no newer release).
 
 ## [1.0.0-rc.2] - 2026-12-01
