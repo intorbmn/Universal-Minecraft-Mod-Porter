@@ -1,6 +1,6 @@
 [package]
 name = "ummp-plugin-template"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 edition = "2021"
 description = "Template UMMP plugin: renames DemoWidget to DemoGadget"
 license = "Apache-2.0"
@@ -13,7 +13,7 @@ path = "src/main.rs"
 [dependencies]
 # When you copy this folder out of the UMMP repository, replace the path with a version:
 #   ummp-plugin-sdk = "<version of the published SDK>"
-ummp-plugin-sdk = { version = "1.0.0-rc.1", path = "../../plugin-sdk" }
+ummp-plugin-sdk = { version = "1.0.0-rc.2", path = "../../plugin-sdk" }
 
 [lints]
 workspace = true

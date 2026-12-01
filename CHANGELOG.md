@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-01
+
 ### Fixed
 - `ummp update --check` failed with HTTP 404 when only release candidates were published (`/releases/latest` ignores prereleases). It now reads the release list, skips drafts, offers prereleases only to release-candidate builds, and reports "no update" instead of an error.
 
