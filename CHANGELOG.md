@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Superseded Phase 9–14 rough drafts (`docs/drafts/`), the Phase 11.B handoff note, and a plan ledger that was tracked by mistake (`.superpowers/` is now git-ignored). All remain in git history.
+
+### Documentation
+- README: status after Phase 14, rc.2 link, documentation site, desktop and MCP install notes.
+
 ### Documentation
 - Phase 14 marked COMPLETED: documentation site published on GitHub Pages; `CONTRIBUTING.md` verified from a fresh clone; community KB repository deferred.
 

@@ -1,6 +1,6 @@
 # Phase 14 — Community & Ecosystem (guide for Claude Code)
 
-Read [README.md](README.md) first. Rough history: `docs/drafts/phase-14-community.md`.
+Read [README.md](README.md) first.
 
 ## Status update (2026-11-22) — read first, it wins where the text below differs
 - **Do not start Phase 14 yet.** §2 requires the Phase 13 releases. On `master`, Phase 13 is

@@ -2,7 +2,7 @@
 
 These guides let a Claude Code session finish UMMP without the history of earlier sessions.
 Read this file completely first, then the guide for the phase you are working on.
-They replace the rough drafts in `docs/drafts/` (kept for history).
+They replace the early rough drafts (removed; see git history).
 
 | Phase | Guide | Depends on |
 |---|---|---|
