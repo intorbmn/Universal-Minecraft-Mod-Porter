@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `ummp update --check` failed with HTTP 404 when only release candidates were published (`/releases/latest` ignores prereleases). It now reads the release list, skips drafts, offers prereleases only to release-candidate builds, and reports "no update" instead of an error.
+
 ### Added
 - Phase 14.A: rewritten `CONTRIBUTING.md`, PR template, issue forms (bug, port request, rule contribution) and `CODE_OF_CONDUCT.md`.
 - Phase 14.B: `ummp-plugin-sdk` crate, `templates/plugin` (built and checked end to end in CI), golden protocol files shared by SDK and core (ADR 0022), rewritten `docs/PLUGIN_SDK.md`. `docs/ADAPTER_SDK.md` is now a pointer into it.
