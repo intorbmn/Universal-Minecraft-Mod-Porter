@@ -1,0 +1,5 @@
+# Nightly regression cases for the fixture sources (Phase 14.G).
+# name | input (relative to tests/fixtures) | ummp port arguments | expect (ok|refuse)
+forge-1.16-to-1.20.1 | forge-src-1.16 | --to 1.20.1 | ok
+fabric-demo-to-1.21.4 | demo-fabric-mod | --to 1.21.4 | ok
+fabric-demo-downgrade-is-refused | demo-fabric-mod | --to 1.20.1 | refuse

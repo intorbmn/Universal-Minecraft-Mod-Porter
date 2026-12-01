@@ -85,6 +85,7 @@ skip the practice.
 | `action.yml` | Repository-root GitHub Composite Action; contract is tested by `cli/tests/action_contract.rs` |
 | `providers/` | HTTP AI providers (Anthropic, OpenAI-compatible); the only crate that talks to model APIs |
 | `server/` | Axum + Tokio REST adapter and official `rmcp` stdio MCP adapter; all domain work is delegated to `AppServices`, with shared canonical path policy |
+| `scripts/`, `book/` | `community-regression.sh` (nightly port cases, tested by `cli/tests/regression_script.rs`); mdBook config for the documentation site built from `docs/` (`docs/SUMMARY.md`, tested by `core/tests/docs_book.rs`) |
 | `fuzz/` | Isolated `cargo-fuzz` workspace and fixture-seeded harnesses; nightly workflow is separate from stable CI |
 | `tests/fixtures/` | Mod corpus (`generate.py`), the `forge-src-1.16` project, and `golden/` expected outputs |
 | `docs/` | PRD, SAD, ROADMAP, phase files, ADRs, KNOWN_LIMITATIONS, PROJECT_STATUS, FUZZING |

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 14.G: nightly `community-regression.yml` and `scripts/community-regression.sh` run port cases (`name | input | args | ok/refuse`), write a job summary and optionally keep a tracking issue (`UMMP_REGRESSION_ISSUE`); not a required PR check.
+- Phase 14.H: documentation site. `docs/SUMMARY.md` and `book/book.toml` (mdBook), `docs.yml` builds it on pull requests and publishes to GitHub Pages from master; `core/tests/docs_book.rs` checks pages and links.
 - Phase 14.E: `ummp plugins search|install` with a `plugins.toml` index (`schema = 1`): API check before download, SHA-256 pinned per release asset, archive limits, confirmation (`--yes` skips only the question), nothing executed during install. See `docs/PLUGIN_INDEX.md`, ADR 0024.
 - Phase 14.F: `ummp report-issue` builds a redacted report (version, OS, command, optional report file, last 80 log lines), shows it in full and sends only after a yes (browser or `gh`); `--dry-run` prints only. ADR 0025.
 

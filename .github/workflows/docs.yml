@@ -1,0 +1,65 @@
+name: Documentation site
+
+# Phase 14.H. Builds the mdBook from docs/ (docs/SUMMARY.md, book/book.toml). Pull requests only
+# build it; a push to master also publishes it with GitHub Pages. The maintainer enables Pages
+# once: Settings -> Pages -> Source: GitHub Actions.
+on:
+  push:
+    branches: [master]
+    paths: ["docs/**", "book/**", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["docs/**", "book/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MDBOOK_VERSION: "0.4.52"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache mdBook
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/mdbook
+          key: mdbook-${{ env.MDBOOK_VERSION }}
+
+      - name: Install mdBook from source
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install mdbook --version "$MDBOOK_VERSION" --locked
+
+      - name: Check page and link structure
+        run: |
+          rustup toolchain install
+          cargo test -p ummp-core --test docs_book
+
+      - name: Build the book
+        run: mdbook build book
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/book
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

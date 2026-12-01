@@ -1,0 +1,13 @@
+[book]
+title = "UMMP documentation"
+authors = ["UMMP contributors"]
+language = "en"
+src = "../docs"
+
+[build]
+build-dir = "../target/book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/intorbmn/Universal-Minecraft-Mod-Porter"
+edit-url-template = "https://github.com/intorbmn/Universal-Minecraft-Mod-Porter/edit/master/docs/{path}"

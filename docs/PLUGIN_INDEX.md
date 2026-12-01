@@ -24,10 +24,10 @@ description = "Detects DemoGadget mods"
 - Unknown keys, duplicate names, a `sha256` that is not 64 hex characters, and `url` values that
   are not `https://` are errors. (`http://127.0.0.1`, `localhost` and `[::1]` are allowed so tests
   can serve a file locally.)
-- The release asset is a `.zip` with `plugin.toml` at its root plus the files it names. It must be
+- The release asset is a `.zip` with `ummp-plugin.toml` at its root plus the files it names. It must be
   at most 64 MiB, 256 MiB unpacked and 2,000 entries, and may not contain symlinks or paths that
   leave the folder.
-- `plugin.toml` inside the archive must repeat the index entry's name, version and `ummp_api`.
+- `ummp-plugin.toml` inside the archive must repeat the index entry's name, version and `ummp_api`.
 
 ## What install checks, in order
 
