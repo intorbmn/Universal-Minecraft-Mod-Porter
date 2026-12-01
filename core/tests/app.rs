@@ -389,6 +389,7 @@ fn port_req(input: PathBuf, output: PathBuf) -> PortRequest {
         min_confidence: 0.8,
         kb: None,
         mappings: None,
+        recipe: None,
     }
 }
 
@@ -1253,4 +1254,62 @@ fn file_resolved_ai_key_never_enters_settings_jobs_logs_or_events() {
     ] {
         assert!(!content.contains(raw_key), "raw AI key leaked into {name}");
     }
+}
+
+const DEMO_RECIPE: &str = r#"schema = 1
+name = "demo-gadget-rename"
+to = "1.21.4"
+from = "1.21.1"
+loader = "fabric"
+
+[[mapping]]
+version = "1.21.4"
+loader = "fabric"
+from_api = "DemoWidgetMod"
+to_api = "DemoGadgetMod"
+confidence = 0.9
+
+[[case]]
+rule = "DemoWidgetMod"
+input = "class DemoWidgetMod {}"
+expected = "class DemoGadgetMod {}"
+"#;
+
+/// ★ mutation: drop the recipe overlay in the port job (or skip `validate_recipe`) and the
+/// first assertion (rule applied) or the last (invalid recipe refused) goes red.
+#[test]
+fn port_with_recipe_applies_its_rules_and_refuses_an_invalid_recipe() {
+    let d = tempdir().unwrap();
+    let svc = services(d.path());
+    let rx = collect(&svc);
+    let recipe = d.path().join("recipe.toml");
+    std::fs::write(&recipe, DEMO_RECIPE).unwrap();
+    let out = d.path().join("out");
+    let mut req = port_req(fixture("demo-fabric-mod"), out.clone());
+    req.to = "1.21.4".into();
+    req.loader = Some("fabric".into());
+    req.recipe = Some(recipe);
+    let job = svc.start_port(req).unwrap();
+    let events = until_finished(&rx, job);
+    assert_eq!(
+        events.last().unwrap().payload["state"],
+        "Succeeded",
+        "{:?}",
+        events.last()
+    );
+    let java =
+        std::fs::read_to_string(out.join("src/main/java/com/example/demo/DemoWidgetMod.java"))
+            .unwrap();
+    assert!(java.contains("DemoGadgetMod"), "{java}");
+    assert!(!java.contains("class DemoWidgetMod"), "{java}");
+
+    let bad = d.path().join("bad.toml");
+    std::fs::write(&bad, DEMO_RECIPE.split("[[case]]").next().unwrap()).unwrap();
+    let mut req = port_req(fixture("demo-fabric-mod"), d.path().join("out2"));
+    req.recipe = Some(bad);
+    assert!(matches!(
+        svc.start_port(req),
+        Err(AppError::Input(m)) if m.contains("invalid") && m.contains("no [[case]]")
+    ));
+    assert!(!d.path().join("out2").exists());
 }

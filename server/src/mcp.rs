@@ -275,6 +275,7 @@ impl McpServer {
                 min_confidence: 0.8,
                 kb: None,
                 mappings: None,
+                recipe: None,
             })
         });
         result(request.and_then(|request| {

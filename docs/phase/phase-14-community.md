@@ -1,7 +1,7 @@
 # Phase 14 — Community & Ecosystem
 
-**Status: IN_PROGRESS.** 14.A and 14.B are implemented on branch `phase-14ab-contributor-sdk`
-and wait for the maintainer's review. 14.C–14.H are not started.
+**Status: IN_PROGRESS.** 14.A and 14.B are merged (PR #34). 14.C and 14.D are implemented on
+branch `phase-14cd-rules-recipes` and wait for the maintainer's review. 14.E–14.H are not started.
 Guide: `docs/guides/phase-14-community.md`.
 
 ## Decisions by the maintainer (2026-11-27)
@@ -14,17 +14,15 @@ Guide: `docs/guides/phase-14-community.md`.
 | Documentation website | mdBook built from `docs/`, published with GitHub Pages |
 | Protocol types in the SDK | two definitions plus golden JSON (ADR 0022) |
 
-Phase 13 is still IN_PROGRESS: the RC tag could not be pushed from the agent sandbox (HTTP 403
-from the egress proxy), so the maintainer pushes `v1.0.0-rc.1`. Phase 14 started on the
-maintainer's explicit instruction; 14.E (plugin install from release assets) and 14.G
-(nightly regression runs) need published releases and stay blocked until the RC exists.
+Phase 13 is COMPLETED (2026-12-02): `v1.0.0-rc.1` is published, so 14.E (plugin install from
+release assets) and 14.G (nightly regression runs) are no longer blocked.
 
 ## Pull request plan
 
 | PR | Milestones | State |
 |---|---|---|
 | 1 | 14.A contributor docs, 14.B plugin SDK | implemented, awaiting review |
-| 2 | 14.C knowledge base, 14.D recipes | not started |
+| 2 | 14.C knowledge base, 14.D recipes | implemented, awaiting review (branch `phase-14cd-rules-recipes`, stacked on PR #35) |
 | 3 | 14.E plugin index, 14.F issue reporting | not started |
 | 4 | 14.G community regression, 14.H docs website | not started |
 
@@ -66,6 +64,51 @@ is now a pointer), ADR 0022.
 | core `edits_request` key `target` renamed to `targets` | `core_requests_match_golden_protocol_files` |
 | template `TO` changed to another name | `template_plugin_passes_check_and_its_edit_is_applied_by_the_engine` (left/right mismatch) |
 | template `id` differs from the manifest name | same test: "hello id does not match manifest name" |
+
+## 14.C Community knowledge base
+
+Delivered: `core/src/rulefile.rs` (parse, validate, plan/apply import), `ummp kb validate|import`
+(`cli/src/community.rs`), `docs/COMMUNITY_RULES.md`, ADR 0023. Rule files are TOML with
+`schema = 1` and the same rows as `knowledge::Mapping`/`Compatibility`; each mapping needs a
+`[[case]]` that is run with the real `TokenRenameTransformer`.
+
+Changed from the guide: no deny-list *error* for real names (the community KB is meant to hold
+them), only a warning; `kb import` takes a folder, not a URL (needs 14.E's download rules);
+`[[replacement]]`/`[[config_rule]]` are not importable yet. See KNOWN_LIMITATIONS.
+
+## 14.D Recipes
+
+Delivered: `core/src/recipe.rs` (`PortRecipe`), `ummp recipe list|validate`,
+`ummp port --recipe <name|file>`, `PortRequest.recipe`, `KnowledgeBase::duplicate_in_memory`
+(rusqlite `backup` feature). Recipe options fill the flags the user did not give; its rules go to
+an in-memory copy of the KB, so a port never writes the user's KB file.
+
+### Evidence
+
+| Test | Result |
+|---|---|
+| `rulefile` unit tests (14, incl. ★ `validate_rejects_rule_without_case`, ★ `validate_runs_cases_and_reports_failure_with_file_line`, `schema_version_mismatch_is_refused`) | pass |
+| `recipe` unit tests (6) | pass |
+| core `app` ★ `port_with_recipe_applies_its_rules_and_refuses_an_invalid_recipe` | pass |
+| `cli/tests/community_cli.rs` (7, incl. `import_requires_confirmation`) | pass |
+
+### Mutation checks (each test went red, then the source was restored)
+
+| Mutation | Test that failed |
+|---|---|
+| coverage check (`no [[case]]`) disabled | `validate_rejects_rule_without_case`, `plan_import_refuses_an_invalid_directory` |
+| case result ignored (`if true \|\| out == expected`) | `validate_runs_cases_and_reports_failure_with_file_line` |
+| schema check accepts any integer | `schema_version_mismatch_is_refused` |
+| `plan_import` no longer refuses invalid folders | `plan_import_refuses_an_invalid_directory` |
+| built-in conflict check disabled | `rule_that_conflicts_with_the_built_in_kb_is_an_error` |
+| port job drops the recipe overlay | `port_with_recipe_applies_its_rules_...` |
+| port job skips `validate_recipe` | same test (invalid recipe accepted) |
+| `kb import` skips the confirmation | `import_requires_confirmation` |
+| CLI ignores the recipe's `to` | `recipes_are_listed_validated_and_used_by_port` (first attempt survived: the test did not check the target version; it now asserts `minecraft_version=1.21.4`) |
+| CLI does not pass the recipe to the job | `recipes_are_listed_validated_and_used_by_port`, `a_recipe_without_a_case_is_refused_...` |
+
+Process note: `rulefile.rs` was written together with its tests, not test-first; the mutation
+table above is the evidence that the tests can fail.
 
 ## CI finding
 

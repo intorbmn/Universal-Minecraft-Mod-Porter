@@ -96,6 +96,7 @@ against its acceptance criteria.
 
 - **Rules, mappings, recipes:** open a "Rule contribution" issue. A separate knowledge-base
   repository for these is planned (Phase 14.C); until it exists, rules are reviewed here.
+- **Rules and recipes:** see `docs/COMMUNITY_RULES.md`; run `ummp kb validate <dir>` before you open a pull request. Community data is CC0.
 - **Plugins:** see `docs/PLUGIN_SDK.md`. Plugins are untrusted executables, so keep yours small
   and readable.
 - **Bugs and port problems:** use the issue templates. Never attach mod source you do not have
