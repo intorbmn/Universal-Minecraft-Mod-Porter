@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Phase 14.A: rewritten `CONTRIBUTING.md`, PR template, issue forms (bug, port request, rule contribution) and `CODE_OF_CONDUCT.md`.
+- Phase 14.C: `ummp kb validate|import` for community rule files (TOML, `schema = 1`): duplicate/conflict checks, every rule needs a case that is run, import asks first (ADR 0023, `docs/COMMUNITY_RULES.md`).
+- Phase 14.D: port recipes: `ummp recipe list|validate` and `ummp port --recipe <name|file>`; a recipe's rules apply to an in-memory copy of the knowledge base.
 - Phase 14.B: `ummp-plugin-sdk` crate, `templates/plugin` (built and checked end to end in CI), golden protocol files shared by SDK and core (ADR 0022), rewritten `docs/PLUGIN_SDK.md`. `docs/ADAPTER_SDK.md` is now a pointer into it.
 
 ### Fixed

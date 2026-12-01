@@ -1,6 +1,7 @@
 use clap::{CommandFactory, Parser};
 use clap_complete::generate;
 mod args;
+mod community;
 mod config;
 mod exit;
 mod output;
@@ -848,6 +849,8 @@ const fn command_name(command: &Commands) -> &'static str {
         Commands::Completions { .. } => "completions",
         Commands::Mcp => "mcp",
         Commands::Plugins { .. } => "plugins",
+        Commands::Kb { .. } => "kb",
+        Commands::Recipe { .. } => "recipe",
         Commands::Serve { .. } => "serve",
         Commands::Analyze { .. } => "analyze",
         Commands::Migrate { .. } => "migrate",
@@ -896,6 +899,12 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
         Commands::AiKey { cmd } => run_ai_key(cmd, json_mode)?,
         Commands::Update { check } => {
             exit_code = run_update_check(check, json_mode)?;
+        }
+        Commands::Kb { cmd } => {
+            exit_code = community::run_kb(cmd, &config, json_mode)?;
+        }
+        Commands::Recipe { cmd } => {
+            exit_code = community::run_recipe(cmd, &config, json_mode)?;
         }
         Commands::Plugins { cmd } => {
             let manager = PluginManager::new(PluginManager::default_dir()?);
@@ -1272,6 +1281,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
             to,
             loader,
             from,
+            recipe,
             output,
             zip,
             kb,
@@ -1281,6 +1291,27 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
             build_opts,
         } => {
             let services = app_services(&config)?;
+            // Flags win; the recipe fills what was not given.
+            let recipe_file = recipe
+                .as_deref()
+                .map(|name| ummp_core::recipe::resolve_recipe(name, &community::recipes_dir()))
+                .transpose()
+                .map_err(|e| community::recipe_failure(&e))?;
+            let loaded = recipe_file
+                .as_deref()
+                .map(ummp_core::recipe::load_recipe)
+                .transpose()
+                .map_err(|e| community::recipe_failure(&e))?;
+            let to = to
+                .or_else(|| loaded.as_ref().map(|r| r.to.clone()))
+                .ok_or_else(|| {
+                    CliFailure::new(ExitCode::InvalidInput, "pass --to or a recipe with `to`")
+                })?;
+            let from = from.or_else(|| loaded.as_ref().and_then(|r| r.from.clone()));
+            let loader = loader.or_else(|| loaded.as_ref().and_then(|r| r.loader.clone()));
+            let min_confidence = min_confidence
+                .or_else(|| loaded.as_ref().and_then(|r| r.min_confidence))
+                .unwrap_or(0.8);
             let id = services
                 .start_port(PortRequest {
                     input,
@@ -1292,6 +1323,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                     min_confidence,
                     kb,
                     mappings,
+                    recipe: recipe_file,
                 })
                 .map_err(|error| map_app_error(&error))?;
             let port_result = wait_for_job(&services, id, ExitCode::Error)?;

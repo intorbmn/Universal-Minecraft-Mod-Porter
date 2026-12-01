@@ -26,7 +26,9 @@ pub mod persistence;
 pub mod plugins;
 pub mod port;
 pub mod project;
+pub mod recipe;
 pub mod resources;
+pub mod rulefile;
 pub mod scan;
 pub mod session;
 

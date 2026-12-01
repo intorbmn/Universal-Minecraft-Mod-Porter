@@ -30,3 +30,4 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0020](0020-sqlite-analysis-cache.md) | SQLite cache for deterministic per-JAR analysis | Accepted |
 | [0021](0021-crash-recovery-protocol.md) | Durable pre-transform checkpoint recovery | Accepted |
 | [0022](0022-plugin-sdk-protocol-contract.md) | Plugin SDK crate and golden-file protocol contract | Accepted |
+| [0023](0023-community-rules-and-recipes.md) | Community rule files and port recipes | Accepted |

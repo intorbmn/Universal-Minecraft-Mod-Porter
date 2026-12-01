@@ -21,6 +21,7 @@ use crate::modpack::PackError;
 use crate::persistence::{DbError, JobDb};
 use crate::port::{default_port_root, port, stage_source, PortError, PortOptions};
 use crate::project::{DefaultProjectManager, Project, ProjectManager};
+use crate::recipe::{load_recipe, validate_recipe};
 use crate::scan::{scan_path, Severity};
 use helpers::{check_input, loader_label, open_kb, InputKind};
 use serde::{Deserialize, Serialize};
@@ -168,6 +169,10 @@ pub struct PortRequest {
     pub kb: Option<PathBuf>,
     #[serde(default)]
     pub mappings: Option<PathBuf>,
+    /// A port recipe file (Phase 14.D). Its rules are added to the knowledge base for this
+    /// run only; the base file is never written. The caller resolves `to`/`from`/`loader`.
+    #[serde(default)]
+    pub recipe: Option<PathBuf>,
 }
 
 pub use runs::{BuildJobRequest, PackRequest};
@@ -601,9 +606,30 @@ impl AppServices {
             }
         });
         let mappings = req.mappings.clone();
+        // A recipe is untrusted: it must parse and pass its own cases before the job starts.
+        let recipe = match &req.recipe {
+            Some(path) => {
+                let recipe =
+                    load_recipe(path).map_err(|e| AppError::Input(format!("recipe: {e}")))?;
+                let report = validate_recipe(&recipe, None)?;
+                if let Some(first) = report.errors.first() {
+                    return Err(AppError::Input(format!(
+                        "recipe `{}` is invalid ({} problem(s)); first: {first}",
+                        recipe.name,
+                        report.errors.len()
+                    )));
+                }
+                Some(recipe)
+            }
+            None => None,
+        };
         self.start_job("port", move |ctx| {
             ctx.step("validate", 1, 3)?;
             let kb = open_kb(kb_path, mappings)?;
+            let kb = match &recipe {
+                Some(recipe) => recipe.overlay(&kb)?,
+                None => kb,
+            };
             ctx.step("porting", 2, 3)?;
             let result = port(
                 &PortOptions {

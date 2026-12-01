@@ -272,6 +272,17 @@ impl KnowledgeBase {
         Ok(())
     }
 
+    /// A private in-memory copy of this knowledge base (schema and all rows). Writes to the
+    /// copy never reach the original; Phase 14.D uses it so a recipe can add rules for one run.
+    pub fn duplicate_in_memory(&self) -> Result<Self, DbError> {
+        let mut copy = Connection::open_in_memory()?;
+        {
+            let backup = rusqlite::backup::Backup::new(&self.conn, &mut copy)?;
+            backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
+        }
+        Ok(Self { conn: copy })
+    }
+
     // --- MAPPINGS ---
 
     pub fn insert_mapping(&self, m: &Mapping) -> Result<(), DbError> {

@@ -86,6 +86,18 @@ ummp plugins check <dir>    # validate manifest, executable and the hello handsh
 Plugins run as separate processes with the user's permissions; they are not OS-sandboxed.
 See [PLUGIN_PROTOCOL.md](PLUGIN_PROTOCOL.md).
 
+## Community rules and recipes (Phase 14.C/14.D)
+
+```sh
+ummp kb validate <dir> [--kb <file>]   # check rule files and run every case; exit 5 on errors
+ummp kb import <dir> --kb <file>       # show a summary, ask, then add to your knowledge base (--yes for CI)
+ummp recipe list [--dir <dir>]         # recipes in the data directory
+ummp recipe validate <name|file>       # check a recipe and run its cases
+ummp port <input> --recipe <name|file> # recipe fills --to/--from/--loader/--min-confidence; flags win
+```
+
+`port --to` is optional when a recipe gives `to`. Formats and rules: [COMMUNITY_RULES.md](COMMUNITY_RULES.md).
+
 ## Update checks
 
 Run `ummp update --check` to query the latest stable GitHub Release. UMMP prints the release tag and URL but never downloads or installs an update. The check uses the GitHub Releases API and sends no telemetry.

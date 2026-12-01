@@ -94,6 +94,45 @@ pub enum PluginsCmd {
 }
 
 #[derive(Subcommand)]
+pub enum KbCmd {
+    /// Check a folder of community rule files: schema, duplicates, conflicts, and run every case.
+    Validate {
+        /// Folder with `*.toml` rule files.
+        dir: PathBuf,
+        /// Also check for conflicts with this knowledge base (default: the configured one).
+        #[arg(long)]
+        kb: Option<PathBuf>,
+    },
+    /// Add the rules of a folder to your knowledge base after showing a summary.
+    Import {
+        /// Folder with `*.toml` rule files.
+        dir: PathBuf,
+        /// Knowledge base file to add to (default: the configured one).
+        #[arg(long)]
+        kb: Option<PathBuf>,
+        /// Do not ask for confirmation (for CI).
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum RecipeCmd {
+    /// List the recipes in the UMMP data directory (or --dir).
+    List {
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+    /// Check a recipe (a file, or a name in the recipes folder) and run its cases.
+    Validate {
+        recipe: String,
+        /// Also check for conflicts with this knowledge base (default: the configured one).
+        #[arg(long)]
+        kb: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum AiKeyCmd {
     /// Read a key without echoing it and save it for both CLI and desktop.
     Set {
@@ -141,6 +180,16 @@ pub enum Commands {
     },
     /// Start the local MCP server over stdio for an MCP-compatible assistant.
     Mcp,
+    /// Community rule files: validate a folder, or import it into your knowledge base.
+    Kb {
+        #[command(subcommand)]
+        cmd: KbCmd,
+    },
+    /// Port recipes: shareable options plus rules for a common migration.
+    Recipe {
+        #[command(subcommand)]
+        cmd: RecipeCmd,
+    },
     /// List and validate out-of-process plugins.
     Plugins {
         #[command(subcommand)]
@@ -263,15 +312,19 @@ pub enum Commands {
     Port {
         /// Source folder or .zip of the mod.
         input: PathBuf,
-        /// Target Minecraft version.
-        #[arg(long)]
-        to: String,
-        /// Target loader (fabric, quilt, forge, neoforge); default: the mod's loader.
+        /// Target Minecraft version (default: the recipe's `to`).
+        #[arg(long, required_unless_present = "recipe")]
+        to: Option<String>,
+        /// Target loader (fabric, quilt, forge, neoforge); default: the recipe's, else the mod's loader.
         #[arg(long)]
         loader: Option<String>,
-        /// Source Minecraft version; default: detected from the mod descriptor.
+        /// Source Minecraft version; default: the recipe's, else detected from the mod descriptor.
         #[arg(long)]
         from: Option<String>,
+        /// A port recipe: a file, or a name in the recipes folder (see `ummp recipe list`).
+        /// Flags you pass win over the recipe's options.
+        #[arg(long)]
+        recipe: Option<String>,
         /// Output folder (default: D:\Claude\ummp-ports\<mod>-<mc>-<loader>-<time> on
         /// Windows, ~/ummp-ports/... elsewhere). Must be empty or missing.
         #[arg(long)]
@@ -285,8 +338,9 @@ pub enum Commands {
         /// Mappings JSON (knowledge-base export format).
         #[arg(long)]
         mappings: Option<PathBuf>,
-        #[arg(long, default_value_t = 0.8)]
-        min_confidence: f64,
+        /// Mappings below this confidence are reported, not applied (default: the recipe's, else 0.8).
+        #[arg(long)]
+        min_confidence: Option<f64>,
         /// Build, test and start a server with the ported source (see `ummp build`).
         #[arg(long)]
         build: bool,
