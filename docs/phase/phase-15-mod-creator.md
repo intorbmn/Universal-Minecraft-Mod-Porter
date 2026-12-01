@@ -39,6 +39,10 @@ brainstorming and an ADR before any code. Step-by-step guide:
   patterns, resources, build setup, and common mistakes.
 - Detailed guides for Claude Code and Codex on how to do this (setup, prompts, steps).
 
+## Added by the user (2026-12-02): AI textures and models
+- AI helps make textures and models so generated mods look alive, in the app and when
+  Claude Code or Codex builds a mod.
+
 ## Points to settle in the design
 - "Every moddable version" is very large (each loader × version needs its own templates and
   APIs). Decide the first set and how templates are generated, tested and kept current.

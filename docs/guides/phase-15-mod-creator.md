@@ -122,6 +122,24 @@ Each milestone is one PR with tests that can fail (README §4).
   red without `approve`), and reads a guide; the generated project matches the 15.A golden.
 - Manual check: from Claude Code and from Codex, create and build a small mod per loader.
 
+### 15.I — AI textures and models (added 2026-12-02)
+- **Models (text):** blockstates, block and item model JSON, and item display settings.
+  The AI writes them from the knowledge guide; UMMP validates them against the loader and
+  version schema and checks that every referenced texture exists.
+- **Textures (images):** PNGs at Minecraft sizes (16×16 by default, power of two;
+  animated textures need a `.mcmeta`). Questions for the user, defaults in brackets:
+  - How images are made: [pixel art described by the AI as a small palette grid that
+    UMMP renders to PNG, so any text model works]; alternative: an image-generation API,
+    which needs its own provider, key and cost.
+  - Style: [match vanilla-like 16×16 pixel art]; optional user style references.
+- Preview in the app (block and item preview) and a texture list in the editor; the user
+  accepts each asset before it is written. Writes go through `MigrationEngine`.
+- MCP tools for Claude Code and Codex: write/validate a model, create a texture from the
+  grid format, list missing textures.
+- Generated assets belong to the user; no Mojang textures in templates or fixtures.
+- Tests: schema validation red on a broken model and on a missing texture; grid-to-PNG
+  golden image (exact pixels); wrong size refused.
+
 ## 6. Docs (same PRs)
 `PROJECT_STATUS.md`, this phase file, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, user guide
 section "Create a mod", and the JDK manager in the troubleshooting guide.
