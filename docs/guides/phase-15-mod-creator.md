@@ -43,7 +43,9 @@ A user with no setup creates a simple mod in the desktop app:
 | Desktop screens, settings, jobs | Phase 11 (`ui/`, `ui/src/lib/api.ts`, `AppServices`) |
 | Releases and installer | Phase 13.F (cargo-dist, Tauri bundles) |
 
-## 4. Questions for the user (defaults in brackets)
+## 4. Questions for the user — answered 2026-12-02
+The answers are in [`../phase/phase-15-mod-creator.md`](../phase/phase-15-mod-creator.md)
+("Answered by the user"); they replace the defaults below, which are kept for reference.
 1. First feature list: [block, item, recipe, creative tab, simple command].
 2. First version set for the first PR: [the latest release of each loader, plus 1.20.1].
 3. Where JDKs come from: [Eclipse Temurin via the Adoptium API, downloaded on demand,
@@ -72,13 +74,17 @@ Each milestone is one PR with tests that can fail (README §4).
 - Templates use synthetic names in repo fixtures (CLAUDE.md) and contain no Mojang code.
 
 ### 15.C — JDK manager
-- Core service: list, install, remove JDKs; map Minecraft version → required Java version
-  (for example Java 8, 17, 21; confirm from loader docs).
-- Download with checksum and signature check where available; resume or clean up on cancel.
-- Desktop Settings screen: installed list, add, remove, disk use.
-- Installer step: Tauri NSIS/MSI hook asking "Install JDK now?" that runs the same service.
-  Check what Tauri 2 bundlers support before designing the hook.
-- Tests: fake download server; checksum mismatch refused; remove deletes only its folder.
+- Core service: detect installed JDKs (standard install folders, `JAVA_HOME`, `PATH`), let the
+  user add a JDK folder, remove one from UMMP's list; map Minecraft version → required Java
+  version (Java 8 for old versions up to Java 21+ for new ones; confirm from loader docs).
+- UMMP does not download or uninstall JDKs (user decision): for a missing version it shows
+  the official download link, or the vendor, name and version to install.
+- Desktop Settings screen: detected and added JDKs, which Minecraft versions each serves,
+  add path, remove from list.
+- Installer step: a page that explains which JDKs are needed and links to the official
+  download. Check what Tauri 2 bundlers support before designing it.
+- Tests: detection on fake folders; a folder that is not a JDK is refused; remove changes
+  only UMMP's list, never files.
 
 ### 15.D — Build in the app
 - Pick the right JDK for the mod's version, run Gradle through the Phase 8 engine, scan,
@@ -126,19 +132,22 @@ Each milestone is one PR with tests that can fail (README §4).
 - **Models (text):** blockstates, block and item model JSON, and item display settings.
   The AI writes them from the knowledge guide; UMMP validates them against the loader and
   version schema and checks that every referenced texture exists.
-- **Textures (images):** PNGs at Minecraft sizes (16×16 by default, power of two;
-  animated textures need a `.mcmeta`). Questions for the user, defaults in brackets:
-  - How images are made: [pixel art described by the AI as a small palette grid that
-    UMMP renders to PNG, so any text model works]; alternative: an image-generation API,
-    which needs its own provider, key and cost.
-  - Style: [match vanilla-like 16×16 pixel art]; optional user style references.
+- **Textures (images), decided 2026-12-02:** the user uploads PNGs (made in any tool or
+  website) or picks a game texture as a starting point. Game textures are read at runtime
+  from the user's installed Minecraft and never shipped. UMMP checks size (16×16 by
+  default, power of two) and `.mcmeta` for animated textures. AI-drawn textures are not in
+  scope.
 - Preview in the app (block and item preview) and a texture list in the editor; the user
   accepts each asset before it is written. Writes go through `MigrationEngine`.
-- MCP tools for Claude Code and Codex: write/validate a model, create a texture from the
-  grid format, list missing textures.
+- MCP tools for Claude Code and Codex: write/validate a model, attach a user texture,
+  list missing textures.
 - Generated assets belong to the user; no Mojang textures in templates or fixtures.
-- Tests: schema validation red on a broken model and on a missing texture; grid-to-PNG
-  golden image (exact pixels); wrong size refused.
+- Tests: schema validation red on a broken model and on a missing texture; wrong image size
+  refused; no game texture is ever written into the repo or a release.
+
+### 15.B addition — item properties (decided 2026-12-02)
+- The item feature exposes editable properties (stack size, durability, rarity, and the
+  others each loader/version supports) in the app form and in the MCP tools.
 
 ## 6. Docs (same PRs)
 `PROJECT_STATUS.md`, this phase file, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, user guide

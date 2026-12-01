@@ -43,6 +43,23 @@ brainstorming and an ADR before any code. Step-by-step guide:
 - AI helps make textures and models so generated mods look alive, in the app and when
   Claude Code or Codex builds a mod.
 
+## Answered by the user (2026-12-02) — these replace the defaults in the guide
+- **First features:** block, item, recipe, creative tab, command. Item properties are
+  editable (for example stack size, durability, rarity; exact list per loader/version).
+- **Versions:** every loader on every version it supports between Minecraft 1.7 and 26.3
+  (Forge from 1.7, Fabric from 1.14, NeoForge from 1.20.1).
+- **JDK:** UMMP does not download JDKs. It shows the official download link, or the name and
+  version to install, and the user installs it. The installer step and the Settings JDK
+  manager therefore guide the user, detect installed JDKs, let the user add a JDK path, and
+  remove a JDK from UMMP's list (they do not install or uninstall JDKs themselves).
+- **Editor:** a tab with a code editor that is easy to read and edit.
+- **Textures:** the user uploads their own images or picks a game texture as a starting
+  point, and may make textures with other tools or websites. Game textures are Mojang's and
+  are **not shipped** with UMMP: they are read at runtime from the user's own installed
+  Minecraft. Mod skeletons and fixtures use synthetic placeholder images.
+- AI-drawn textures (15.I grid-to-PNG) are not chosen; 15.I keeps model JSON help,
+  validation, preview, user uploads and game-texture picking.
+
 ## Points to settle in the design
 - "Every moddable version" is very large (each loader × version needs its own templates and
   APIs). Decide the first set and how templates are generated, tested and kept current.
