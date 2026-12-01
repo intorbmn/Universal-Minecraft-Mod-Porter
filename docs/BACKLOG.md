@@ -14,6 +14,10 @@ Move an item into a phase file when it is picked up.
 - [ ] Check the Minecraft EULA / Mojang commercial guidelines and mod licenses before charging:
   sell the tool only, never ported mods or Mojang code. Not legal advice; the user verifies.
 
+## Community knowledge base repository (user, 2026-12-02) — later
+- [ ] Create the separate community KB repository (CC0, decided 2026-11-27) and run
+  `ummp kb validate` on its pull requests. Deferred by the user when Phase 14 closed.
+
 ## AI coding agents (user, 2026-12-02) — after all phases are finished
 - [ ] **Detailed guides for Claude Code and Codex.** Step-by-step docs for using UMMP from
   each agent: installing the released `ummp`, adding the MCP server, example prompts for
