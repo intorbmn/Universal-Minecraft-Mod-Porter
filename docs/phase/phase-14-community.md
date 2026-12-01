@@ -1,7 +1,7 @@
 # Phase 14 — Community & Ecosystem
 
-**Status: IN_PROGRESS.** 14.A and 14.B are merged (PR #34). 14.C and 14.D are implemented on
-branch `phase-14cd-rules-recipes` and wait for the maintainer's review. 14.E–14.H are not started.
+**Status: IN_PROGRESS.** 14.A–14.D are merged (PR #34, PR #40). 14.E and 14.F are implemented on
+branch `phase-14ef-plugins-feedback` and wait for the maintainer's review. 14.G–14.H are not started.
 Guide: `docs/guides/phase-14-community.md`.
 
 ## Decisions by the maintainer (2026-11-27)
@@ -23,7 +23,7 @@ release assets) and 14.G (nightly regression runs) are no longer blocked.
 |---|---|---|
 | 1 | 14.A contributor docs, 14.B plugin SDK | implemented, awaiting review |
 | 2 | 14.C knowledge base, 14.D recipes | implemented, awaiting review (branch `phase-14cd-rules-recipes`, stacked on PR #35) |
-| 3 | 14.E plugin index, 14.F issue reporting | not started |
+| 3 | 14.E plugin index, 14.F issue reporting | implemented, awaiting review (branch `phase-14ef-plugins-feedback`) |
 | 4 | 14.G community regression, 14.H docs website | not started |
 
 ## 14.A Contributor docs
@@ -110,6 +110,53 @@ an in-memory copy of the KB, so a port never writes the user's KB file.
 Process note: `rulefile.rs` was written together with its tests, not test-first; the mutation
 table above is the evidence that the tests can fail.
 
+## 14.E Plugin index
+
+Delivered: `core/src/plugin_index.rs` (parse, search, `prepare_install`), `providers/src/download.rs`
+(`fetch_limited`), `ummp plugins search|install`, `docs/PLUGIN_INDEX.md`, ADR 0024.
+
+### Evidence
+
+| Test | Result |
+|---|---|
+| `plugin_index` unit tests (7, incl. ★ `hash_mismatch_is_refused`, ★ `incompatible_api_is_refused`, `archive_paths_cannot_escape`, `apply_writes_the_plugin_once_and_keeps_the_exec_bit`) | pass |
+| `providers` `fetch_limited` (1: body over the cap is an error) | pass |
+| `cli/tests/ecosystem_cli.rs` against a loopback HTTP server: `search_finds_a_plugin_by_description`, ★ `install_requires_confirmation`, `install_with_yes_installs_and_the_plugin_is_listed`, ★ `hash_mismatch_is_refused_even_with_yes`, ★ `incompatible_api_is_refused_before_download` | pass |
+
+## 14.F Issue reporting
+
+Delivered: `core/src/issue_report.rs` (`redact`, `build_report`, `issue_url`, `Opener`,
+`send_report`), `ummp report-issue`, ADR 0025.
+
+### Evidence
+
+| Test | Result |
+|---|---|
+| `issue_report` unit tests (6, incl. ★ `redaction_removes_tokens_and_home_paths`, ★ `nothing_is_sent_without_confirmation`) | pass |
+| CLI `report_issue_dry_run_prints_a_redacted_report_and_sends_nothing`, ★ `report_issue_without_a_terminal_sends_nothing` (fake `gh`/`xdg-open` marker scripts) | pass |
+
+Full run on the branch: `cargo fmt --check` clean, `cargo build --all` OK, clippy `-D warnings`
+clean, `cargo test --all` 438 passed, 0 failed.
+
+### Mutation checks (each went red, then the source was restored)
+
+| Mutation | Result |
+|---|---|
+| M1 hash check off (core) | red |
+| M2 manifest API check off (core) | red |
+| M3 `Component::Normal` check off | survives: `enclosed_name()` still guards (equivalent mutant, defence in depth) |
+| M4 token scan off (redaction) | red |
+| M5 named-value redaction off | red |
+| M6 report confirmation skipped | red |
+| M7 home-path anonymizing off | red |
+| C1 install confirmation skipped (CLI) | red |
+| C2 API checked only after download | red |
+| C3 no-terminal refusal removed | red |
+| C4 hash check off (seen from the CLI) | red |
+| C5 hash/API failures lose the `Refused` exit code | red |
+
+Process note: the mutation runner scripts were throwaway and are not in the repo.
+
 ## CI finding
 
 The first CI run of PR #34 failed in `cargo deny check` (`bans`: wildcard dependency for
@@ -122,4 +169,5 @@ so only CI catches this.
 
 - Clean-clone review of `CONTRIBUTING.md` (14.A) and the maintainer's review of all user-facing
   text (definition of done).
-- 14.C–14.H.
+- 14.G–14.H.
+- The `ummp-knowledge` repository (default plugin index) is created only after the maintainer agrees.

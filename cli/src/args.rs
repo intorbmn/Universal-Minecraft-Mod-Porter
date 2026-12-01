@@ -91,6 +91,48 @@ pub enum PluginsCmd {
     List,
     /// Validate a plugin manifest, executable and hello handshake.
     Check { dir: PathBuf },
+    /// Search the plugin index by name or description. Downloads only the index.
+    Search {
+        /// Part of a name or description; all plugins when omitted.
+        query: Option<String>,
+        /// plugins.toml: an https URL or a file (default: $UMMP_PLUGIN_INDEX, else the community index).
+        #[arg(long)]
+        index: Option<String>,
+    },
+    /// Download a plugin, check its sha256 and API, show its manifest, install after you confirm.
+    Install {
+        name: String,
+        #[arg(long)]
+        index: Option<String>,
+        /// Install without asking (for scripts). The checks still run.
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(clap::Args)]
+pub struct ReportIssueArgs {
+    /// A Markdown report to include (for example UMMP_PACK_REPORT.md).
+    #[arg(long)]
+    pub report: Option<PathBuf>,
+    /// A log file; the last 80 lines are included.
+    #[arg(long)]
+    pub log: Option<PathBuf>,
+    /// The command you ran, for the report.
+    #[arg(long)]
+    pub command: Option<String>,
+    /// Issue title.
+    #[arg(long)]
+    pub title: Option<String>,
+    /// GitHub repository `owner/name` (default: the UMMP repository).
+    #[arg(long)]
+    pub repo: Option<String>,
+    /// Create the issue with the GitHub CLI instead of opening the browser.
+    #[arg(long)]
+    pub gh: bool,
+    /// Only print the report; send nothing and do not ask.
+    #[arg(long)]
+    pub dry_run: bool,
 }
 
 #[derive(Subcommand)]
@@ -190,6 +232,8 @@ pub enum Commands {
         #[command(subcommand)]
         cmd: RecipeCmd,
     },
+    /// Build a bug report with paths and secrets removed, show it, and send it only if you say yes.
+    ReportIssue(#[command(flatten)] ReportIssueArgs),
     /// List and validate out-of-process plugins.
     Plugins {
         #[command(subcommand)]

@@ -88,18 +88,23 @@ const fn exit_for(ok: bool) -> i32 {
     }
 }
 
-/// Reads one `y` answer. Without a terminal there is nobody to ask.
-fn confirm(prompt: &str) -> Result<bool, Fail> {
-    if !std::io::stdin().is_terminal() {
-        return Err(invalid(
-            "nobody to ask: run this in a terminal, or pass --yes to import without a prompt",
-        ));
-    }
+/// Reads one `y` answer from the terminal.
+pub fn ask(prompt: &str) -> std::io::Result<bool> {
     print!("{prompt} [y/N] ");
     std::io::stdout().flush()?;
     let mut line = String::new();
     std::io::stdin().lock().read_line(&mut line)?;
     Ok(line.trim().eq_ignore_ascii_case("y"))
+}
+
+/// Asks first. Without a terminal there is nobody to ask, so this refuses and says what to do.
+pub fn confirm_with(prompt: &str, no_terminal_hint: &str) -> Result<bool, Fail> {
+    if !std::io::stdin().is_terminal() {
+        return Err(invalid(format!(
+            "nobody to ask: run this in a terminal, or {no_terminal_hint}"
+        )));
+    }
+    Ok(ask(prompt)?)
 }
 
 pub fn run_kb(cmd: KbCmd, config: &CliConfig, json_mode: bool) -> Result<i32, Fail> {
@@ -140,7 +145,12 @@ pub fn run_kb(cmd: KbCmd, config: &CliConfig, json_mode: bool) -> Result<i32, Fa
                 plan.files,
                 path.display()
             );
-            if !yes && !confirm("Import these rules?")? {
+            if !yes
+                && !confirm_with(
+                    "Import these rules?",
+                    "pass --yes to import without a prompt",
+                )?
+            {
                 println!("Cancelled. Nothing was imported.");
                 return Ok(ExitCode::Refused.value());
             }
