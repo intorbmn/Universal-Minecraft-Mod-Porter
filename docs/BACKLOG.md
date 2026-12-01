@@ -22,6 +22,8 @@ Move an item into a phase file when it is picked up.
   (Codex has its own MCP config), fix what differs, and consider ready-made config or
   slash-command/skill files for each.
 - Downgrading mods is requested again; it is already tracked as **Downgrade** below.
+- Creating new mods from Claude Code or Codex (skeletons + knowledge guides) is planned as
+  Phase 15.H in `docs/guides/phase-15-mod-creator.md`.
 
 ## From the Windows app test (user, 2026-11-21) — after all phases are finished
 The user's order: finish every planned phase first, then pick these up.
