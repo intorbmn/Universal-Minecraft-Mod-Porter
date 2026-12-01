@@ -30,6 +30,19 @@ brainstorming and an ADR before any code. Step-by-step guide:
   the user add more or remove some, like NI Package Manager for LabVIEW.
 - **No Free/Pro split for now.** All Mod Creator features are in the open-source app.
 
+## Added by the user (2026-12-02): create mods from Claude Code and Codex
+- A user asks Claude Code or Codex to make a new mod, and the agent creates it through
+  UMMP (MCP tools), not by writing a project from scratch.
+- UMMP provides **mod skeletons** for each Minecraft version and loader (the same template
+  base as the app). The agent fills in the mod following the skeleton.
+- UMMP provides **knowledge guides** the agent reads: per loader/version APIs, registration
+  patterns, resources, build setup, and common mistakes.
+- Detailed guides for Claude Code and Codex on how to do this (setup, prompts, steps).
+
+## Added by the user (2026-12-02): AI textures and models
+- AI helps make textures and models so generated mods look alive, in the app and when
+  Claude Code or Codex builds a mod.
+
 ## Points to settle in the design
 - "Every moddable version" is very large (each loader × version needs its own templates and
   APIs). Decide the first set and how templates are generated, tested and kept current.

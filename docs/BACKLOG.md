@@ -14,6 +14,17 @@ Move an item into a phase file when it is picked up.
 - [ ] Check the Minecraft EULA / Mojang commercial guidelines and mod licenses before charging:
   sell the tool only, never ported mods or Mojang code. Not legal advice; the user verifies.
 
+## AI coding agents (user, 2026-12-02) — after all phases are finished
+- [ ] **Detailed guides for Claude Code and Codex.** Step-by-step docs for using UMMP from
+  each agent: installing the released `ummp`, adding the MCP server, example prompts for
+  analyze/plan/port/rollback, and how the `approve`/`confirm` gates appear to the user.
+- [ ] **Better Claude Code and Codex support.** Test the MCP server with both clients
+  (Codex has its own MCP config), fix what differs, and consider ready-made config or
+  slash-command/skill files for each.
+- Downgrading mods is requested again; it is already tracked as **Downgrade** below.
+- Creating new mods from Claude Code or Codex (skeletons + knowledge guides) is planned as
+  Phase 15.H in `docs/guides/phase-15-mod-creator.md`.
+
 ## From the Windows app test (user, 2026-11-21) — after all phases are finished
 The user's order: finish every planned phase first, then pick these up.
 - [ ] **JAR input.** The app and CLI do not take a `.jar` as a port input: JARs only get a
