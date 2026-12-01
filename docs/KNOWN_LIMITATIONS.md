@@ -140,8 +140,7 @@ Each entry names the module and the phase expected to address it.
   MSI installs it on `PATH` without a Start-menu entry; the desktop app is a separate
   installer. Users must run it from PowerShell.
 - Binaries and installers are unsigned; SmartScreen and Gatekeeper warnings are expected.
-- `ummp update --check` reports an error while the repository has no published release
-  (GitHub returns 404 for `/releases/latest`).
+- `ummp update --check` looks at the 30 newest releases only.
 - Benchmarks use tiny synthetic fixture JARs; there is no large real-mod benchmark yet.
 - Fuzzing has one completed 10-minute-per-target campaign; it shows no crash in that time,
   not the absence of bugs.
