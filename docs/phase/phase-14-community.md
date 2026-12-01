@@ -1,7 +1,7 @@
 # Phase 14 — Community & Ecosystem
 
-**Status: IN_PROGRESS.** 14.A–14.D are merged (PR #34, PR #40). 14.E and 14.F are implemented on
-branch `phase-14ef-plugins-feedback` and wait for the maintainer's review. 14.G–14.H are not started.
+**Status: IN_PROGRESS.** 14.A–14.F are merged (PR #34, #40, #41). 14.G and 14.H are implemented on
+branch `phase-14gh-regression-docs` and wait for the maintainer's review.
 Guide: `docs/guides/phase-14-community.md`.
 
 ## Decisions by the maintainer (2026-11-27)
@@ -23,8 +23,8 @@ release assets) and 14.G (nightly regression runs) are no longer blocked.
 |---|---|---|
 | 1 | 14.A contributor docs, 14.B plugin SDK | implemented, awaiting review |
 | 2 | 14.C knowledge base, 14.D recipes | implemented, awaiting review (branch `phase-14cd-rules-recipes`, stacked on PR #35) |
-| 3 | 14.E plugin index, 14.F issue reporting | implemented, awaiting review (branch `phase-14ef-plugins-feedback`) |
-| 4 | 14.G community regression, 14.H docs website | not started |
+| 3 | 14.E plugin index, 14.F issue reporting merged (PR #41) |
+| 4 | 14.G community regression, 14.H docs website | implemented, awaiting review (branch `phase-14gh-regression-docs`) |
 
 ## 14.A Contributor docs
 
@@ -157,6 +157,39 @@ clean, `cargo test --all` 438 passed, 0 failed.
 
 Process note: the mutation runner scripts were throwaway and are not in the repo.
 
+## 14.G Community regression
+
+Delivered: `scripts/community-regression.sh` (cases file `name | input | args | ok/refuse`, Markdown
+summary, failures list), `tests/fixtures/regression/cases.txt` (3 fixture cases),
+`.github/workflows/community-regression.yml` (nightly + manual; optional community repository via
+`UMMP_KNOWLEDGE_REPO`; optional tracking issue via `UMMP_REGRESSION_ISSUE`; not a required check).
+Builds on GitHub runners are not part of it (KNOWN_LIMITATIONS).
+
+| Test (`cli/tests/regression_script.rs`) | Result |
+|---|---|
+| `the_shipped_fixture_cases_all_match` | pass |
+| ★ `a_case_whose_outcome_changed_is_reported_and_fails_the_run` | pass |
+| ★ `a_case_expected_to_be_refused_but_that_succeeds_is_flagged` | pass |
+
+Mutation checks (all red, script restored): G1 `ok` accepts any exit code; G2 `refuse` accepts
+exit 0; G3 the run never fails; G4 failing case names are not recorded.
+
+## 14.H Documentation website
+
+Delivered: `docs/SUMMARY.md`, `docs/index.md`, `book/book.toml` (mdBook, `src = ../docs`),
+`.github/workflows/docs.yml` (builds on pull requests, publishes to GitHub Pages from master),
+`core/tests/docs_book.rs`. One in-book link was fixed (`ROADMAP.md` -> `drafts/`).
+
+| Test (`core/tests/docs_book.rs`) | Result |
+|---|---|
+| `every_page_in_the_summary_exists` | pass |
+| ★ `every_decision_record_is_listed` | pass |
+| ★ `links_between_pages_resolve_to_pages_in_the_book` | pass |
+
+Mutation checks (all red, files restored): D1 an ADR dropped from the summary; D2 the summary
+lists a missing page; D3 a page links to a page outside the book. `mdbook build` itself was not run
+locally (a downloaded binary was not executed); CI builds the book.
+
 ## CI finding
 
 The first CI run of PR #34 failed in `cargo deny check` (`bans`: wildcard dependency for
@@ -169,5 +202,4 @@ so only CI catches this.
 
 - Clean-clone review of `CONTRIBUTING.md` (14.A) and the maintainer's review of all user-facing
   text (definition of done).
-- 14.G–14.H.
 - The `ummp-knowledge` repository (default plugin index) is created only after the maintainer agrees.

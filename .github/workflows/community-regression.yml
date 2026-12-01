@@ -1,0 +1,102 @@
+name: Community regression
+
+# Phase 14.G. Runs the port cases nightly and reports outcomes that changed. It is not part of
+# the required PR checks. Two repository variables control the optional parts:
+#   UMMP_KNOWLEDGE_REPO     owner/name of the community repo; its cases/cases.txt is run too
+#   UMMP_REGRESSION_ISSUE   "true" to open or update a tracking issue when a case changed
+on:
+  schedule:
+    - cron: "43 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: community-regression
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install && rustc -V
+
+      - name: Resolve patched RustSec dependency
+        run: cargo update -p url --precise 2.5.9
+
+      - name: Build
+        run: cargo build -p ummp
+
+      - name: Fixture cases
+        id: fixtures
+        continue-on-error: true
+        run: |
+          scripts/community-regression.sh target/debug/ummp \
+            tests/fixtures/regression/cases.txt tests/fixtures \
+            fixtures-summary.md fixtures-failures.txt
+
+      - name: Community repository
+        if: ${{ vars.UMMP_KNOWLEDGE_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.UMMP_KNOWLEDGE_REPO }}
+          path: knowledge
+
+      - name: Community cases
+        id: community
+        if: ${{ vars.UMMP_KNOWLEDGE_REPO != '' }}
+        continue-on-error: true
+        run: |
+          if [ ! -f knowledge/cases/cases.txt ]; then
+            echo "no knowledge/cases/cases.txt" > community-summary.md
+            : > community-failures.txt
+            exit 0
+          fi
+          scripts/community-regression.sh target/debug/ummp \
+            knowledge/cases/cases.txt knowledge/cases \
+            community-summary.md community-failures.txt
+
+      - name: Job summary
+        run: |
+          {
+            echo "## Fixture cases"
+            cat fixtures-summary.md
+            if [ -f community-summary.md ]; then
+              echo "## Community cases"
+              cat community-summary.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tracking issue
+        if: ${{ vars.UMMP_REGRESSION_ISSUE == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat fixtures-failures.txt community-failures.txt 2>/dev/null > failed.txt || true
+          title="Nightly regression: a case changed outcome"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -s failed.txt ]; then
+            {
+              echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              echo
+              echo "Cases that changed outcome:"
+              sed 's/^/- /' failed.txt
+            } > body.md
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body-file body.md
+            else
+              gh issue create --title "$title" --body-file body.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "All cases match again."
+          fi
+
+      - name: Fail when a case changed outcome
+        if: ${{ steps.fixtures.outcome == 'failure' || steps.community.outcome == 'failure' }}
+        run: exit 1

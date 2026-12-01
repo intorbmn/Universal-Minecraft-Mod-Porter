@@ -18,6 +18,8 @@ Phase 14 (Community & Ecosystem) has not started.
 | [DEPENDENCY_GRAPH.md](docs/DEPENDENCY_GRAPH.md) | Module dependencies |
 | [TECH_STACK.md](docs/TECH_STACK.md) | Technology decisions |
 | [PLUGIN_SDK.md](docs/PLUGIN_SDK.md) | Extending UMMP: rules, adapters, plugins and the plugin SDK |
+| [PLUGIN_INDEX.md](docs/PLUGIN_INDEX.md) | Installing plugins from the plugin index |
+| [SUMMARY.md](docs/SUMMARY.md) | Table of contents of the documentation site (mdBook, built from `docs/` by `book/book.toml`) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) | AI agent architecture |
 | [MIGRATION_PIPELINE.md](docs/MIGRATION_PIPELINE.md) | Migration workflow |

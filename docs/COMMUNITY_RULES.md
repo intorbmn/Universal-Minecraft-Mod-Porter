@@ -93,6 +93,24 @@ did not pass as a flag (flags win). Its rules are added to a copy of the knowled
 run only; your knowledge base file is not changed. A recipe that fails its own cases is refused
 before anything is copied.
 
+## Nightly regression cases
+
+A scheduled workflow (`.github/workflows/community-regression.yml`, not a required PR check)
+ports every case and compares the outcome with what the case expects. Cases are one per line in
+`cases/cases.txt` of the community repository (the fixture sources use
+`tests/fixtures/regression/cases.txt`):
+
+```text
+# name | input (relative to the cases folder) | ummp port arguments | expect (ok|refuse)
+demo-widget-to-1.21.4 | demo-widget | --to 1.21.4 | ok
+```
+
+`ok` means `ummp port` exits 0; `refuse` means it exits 1 to 5 (a clean refusal). Run locally with
+`scripts/community-regression.sh <ummp> <cases.txt> <base-dir> <summary.md> [failures.txt]`.
+The workflow opens or updates a tracking issue only when the repository variable
+`UMMP_REGRESSION_ISSUE` is `true`, and reads the community repository only when
+`UMMP_KNOWLEDGE_REPO` is set.
+
 ## Limits
 
 Files over 1 MiB are refused; a folder is limited to 10,000 files; symlinks inside a rule folder
