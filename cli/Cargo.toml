@@ -1,6 +1,6 @@
 [package]
 name = "ummp"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 edition = "2021"
 description = "Universal Minecraft Mod Porter — CLI"
 license = "Apache-2.0"
@@ -19,9 +19,9 @@ license = false
 eula = false
 
 [dependencies]
-ummp-core = { version = "1.0.0-rc.1", path = "../core" }
-ummp-ai-providers = { version = "1.0.0-rc.1", path = "../providers" }
-ummp-server = { version = "1.0.0-rc.1", path = "../server" }
+ummp-core = { version = "1.0.0-rc.2", path = "../core" }
+ummp-ai-providers = { version = "1.0.0-rc.2", path = "../providers" }
+ummp-server = { version = "1.0.0-rc.2", path = "../server" }
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 serde = { version = "1", features = ["derive"] }
