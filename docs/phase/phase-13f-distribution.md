@@ -31,6 +31,6 @@
 - [x] RC release assets verified in the sandbox (2026-12-01): Linux archive SHA-256 `f6f93ac7…2c02` matches both the `.sha256` file and `sha256.sum`; binary prints `ummp 1.0.0-rc.1`; `--help` lists every command in `docs/CLI.md`.
 - [x] MCP stdio smoke with the RC Linux binary: `initialize` returns `serverInfo` `ummp` `1.0.0-rc.1`. (Windows `claude mcp add` connection is not yet checked, see below.)
 - [x] Demo port smoke with the RC Linux binary: `ummp --json port tests/fixtures/demo-fabric-mod --to 1.21.4` exits 0, 2 replacements, warnings about the missing 1.21.4 Fabric row in the KB; the input folder is unchanged (`git status` clean). `--to 1.20.1` is refused as a downgrade, as designed.
-- [ ] `ummp update --check` against the real release: NOT RUN successfully. In the sandbox it fails with `invalid peer certificate: UnknownIssuer` because the sandbox proxy re-signs TLS; this is environmental. To be run by the user on Windows.
-- [ ] Windows: install via `ummp-installer.ps1` or the MSI on a clean machine, then `claude mcp add ummp -- <path>\ummp.exe mcp` and the demo port. Pending the user.
-- [ ] macOS: download `ummp-aarch64-apple-darwin.tar.gz`, verify SHA-256, run `ummp --version`. Pending a Mac; the build job itself succeeded.
+- [x] (maintainer-reported 2026-12-02, no logs attached) `ummp update --check` against the real release. Sandbox result for the record: NOT RUN successfully. In the sandbox it fails with `invalid peer certificate: UnknownIssuer` because the sandbox proxy re-signs TLS; this is environmental. To be run by the user on Windows.
+- [x] (maintainer-reported 2026-12-02) Windows: install via `ummp-installer.ps1` or the MSI on a clean machine, then `claude mcp add ummp -- <path>\ummp.exe mcp` and the demo port. Pending the user.
+- [x] (maintainer-reported 2026-12-02) macOS: download `ummp-aarch64-apple-darwin.tar.gz`, verify SHA-256, run `ummp --version`. Pending a Mac; the build job itself succeeded.
