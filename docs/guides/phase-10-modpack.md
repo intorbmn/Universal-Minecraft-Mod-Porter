@@ -2,7 +2,7 @@
 
 Read [README.md](README.md) first: it covers the workflow, the rules and the environment.
 This file covers what is specific to Phase 10: what to build, in which order, and how to
-prove it. The earlier rough design is in `docs/drafts/phase-10-modpack.md` (history only).
+prove it.
 
 ## 0. Skills
 - **Always:**

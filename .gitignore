@@ -8,3 +8,6 @@
 /ui/playwright-report/
 /fuzz/artifacts/
 /fuzz/corpus/
+
+# Local agent workspaces (plan ledgers, briefs)
+.superpowers/

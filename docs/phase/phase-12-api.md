@@ -3,7 +3,6 @@
 **Status:** IN PROGRESS  
 **Branch:** `phase-12d-action` (PR #21 draft; based on current `master`)  
 **Guide:** [Phase 12 API guide](../guides/phase-12-api.md)  
-**Design history:** [Phase 12 draft](../drafts/phase-12-api.md)  
 **ADRs:** [0015 — interim AI key storage](../decisions/0015-ai-key-file-storage.md); [0016 — local REST API](../decisions/0016-local-rest-api.md); [0017 — MCP stdio server](../decisions/0017-mcp-stdio-server.md); [0019 — out-of-process plugin protocol](../decisions/0019-plugin-protocol.md)  
 **Design:** [approved specification](../superpowers/specs/2026-11-20-phase12-api-design.md)  
 **Plan:** [implementation plan](../superpowers/plans/2026-11-20-phase12-api.md)

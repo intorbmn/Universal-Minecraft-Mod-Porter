@@ -13,7 +13,6 @@ Status when this guide was written:
 - Phases 1–11 are merged (master after PRs #11 and #10). The next ADR number is **0015**.
 - CI has two jobs: the root Rust workspace, and the desktop app (`ui/` +
   `ui/src-tauri`).
-- Rough history of this phase: `docs/drafts/phase-12-api.md`.
 
 ### Status update (after PR 2 = 12.B + 12.C, PRs #16 and #17)
 Read this block first. It is newer than the block below.

@@ -5,7 +5,6 @@
 **Design:** approved; [phase 11 UI design](../superpowers/specs/2026-11-20-phase11-ui-design.md)  
 **Plan:** [phase 11 UI plan](../superpowers/plans/2026-11-20-phase11-ui.md)  
 **Guide:** [phase 11 guide](../guides/phase-11-ui.md)  
-**Handoff:** [11.B handoff](../guides/phase-11b-handoff.md)  
 **ADR:** [0014 — Desktop UI boundary and keyring](../decisions/0014-desktop-ui-boundary-and-keyring.md)
 
 ## Scope and architecture

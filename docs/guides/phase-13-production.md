@@ -1,6 +1,6 @@
 # Phase 13 — Production Readiness (guide for Claude Code)
 
-Read [README.md](README.md) first. Rough history: `docs/drafts/phase-13-production.md`.
+Read [README.md](README.md) first.
 
 ## Status update (2026-11-21, Phase 12 completed)
 Read this block first; it wins where the text below differs.
