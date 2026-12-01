@@ -81,10 +81,31 @@ migration). The same command marks the interrupted job `Failed` with
 ```sh
 ummp plugins list           # plugins installed in the UMMP data directory
 ummp plugins check <dir>    # validate manifest, executable and the hello handshake
+ummp plugins search <query> [--index <url|file>]   # search the plugin index (Phase 14.E)
+ummp plugins install <name> [--index <url|file>] [--yes]
 ```
 
 Plugins run as separate processes with the user's permissions; they are not OS-sandboxed.
 See [PLUGIN_PROTOCOL.md](PLUGIN_PROTOCOL.md).
+
+`install` shows name, version, source and hash, then asks. It checks the API version, downloads at
+most 64 MiB, compares SHA-256 with the index, validates the archive and the manifest, and copies
+into `<data>/plugins/<name>`. Nothing runs during install. `--yes` skips only the question;
+without a terminal and without `--yes` it refuses (exit 5). Exit 2: hash or API mismatch, already
+installed, or declined. The default index is `UMMP_PLUGIN_INDEX` or the `ummp-knowledge`
+repository. Format and trust model: [PLUGIN_INDEX.md](PLUGIN_INDEX.md), ADR 0024.
+
+## Report a problem (Phase 14.F)
+
+```sh
+ummp report-issue --dry-run [--report r.md] [--log ummp.log] [--command "ummp port ..."]
+ummp report-issue [--gh] ...   # shows the text, asks, then opens the browser (or `gh issue create`)
+```
+
+The report holds the version, OS, the command you give, an optional Markdown file and the last 80
+log lines, with home paths and key-like strings removed. UMMP never reads your project or mods.
+Nothing is sent without a yes; with no terminal it sends nothing (exit 5). `--dry-run` only prints.
+Details: ADR 0025.
 
 ## Community rules and recipes (Phase 14.C/14.D)
 

@@ -3,6 +3,7 @@ use clap_complete::generate;
 mod args;
 mod community;
 mod config;
+mod ecosystem;
 mod exit;
 mod output;
 
@@ -849,6 +850,7 @@ const fn command_name(command: &Commands) -> &'static str {
         Commands::Completions { .. } => "completions",
         Commands::Mcp => "mcp",
         Commands::Plugins { .. } => "plugins",
+        Commands::ReportIssue(_) => "report-issue",
         Commands::Kb { .. } => "kb",
         Commands::Recipe { .. } => "recipe",
         Commands::Serve { .. } => "serve",
@@ -875,7 +877,10 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
     } = cli;
     let config = if matches!(
         &command,
-        Commands::Completions { .. } | Commands::AiKey { .. } | Commands::Plugins { .. }
+        Commands::Completions { .. }
+            | Commands::AiKey { .. }
+            | Commands::Plugins { .. }
+            | Commands::ReportIssue(_)
     ) {
         CliConfig::default()
     } else {
@@ -906,9 +911,26 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
         Commands::Recipe { cmd } => {
             exit_code = community::run_recipe(cmd, &config, json_mode)?;
         }
+        Commands::ReportIssue(args) => {
+            exit_code = ecosystem::report_issue(&args, json_mode)?;
+        }
         Commands::Plugins { cmd } => {
-            let manager = PluginManager::new(PluginManager::default_dir()?);
+            let plugins_dir = PluginManager::default_dir()?;
+            let manager = PluginManager::new(plugins_dir.clone());
             match cmd {
+                PluginsCmd::Search { query, index } => {
+                    exit_code =
+                        ecosystem::plugins_search(query.as_deref(), index.as_deref(), json_mode)?;
+                }
+                PluginsCmd::Install { name, index, yes } => {
+                    exit_code = ecosystem::plugins_install(
+                        &name,
+                        index.as_deref(),
+                        yes,
+                        &plugins_dir,
+                        json_mode,
+                    )?;
+                }
                 PluginsCmd::List => {
                     let plugins = manager.list()?;
                     if json_mode {

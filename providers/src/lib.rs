@@ -10,8 +10,10 @@
 //! Credentials come from environment variables only and never appear in
 //! errors, logs or the audit trail.
 
+mod download;
 mod modrinth;
 mod releases;
+pub use download::fetch_limited;
 pub use modrinth::ModrinthIndex;
 pub use releases::{check_for_update, check_for_update_at, ReleaseUpdate};
 

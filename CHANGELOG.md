@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Phase 14.E: `ummp plugins search|install` with a `plugins.toml` index (`schema = 1`): API check before download, SHA-256 pinned per release asset, archive limits, confirmation (`--yes` skips only the question), nothing executed during install. See `docs/PLUGIN_INDEX.md`, ADR 0024.
+- Phase 14.F: `ummp report-issue` builds a redacted report (version, OS, command, optional report file, last 80 log lines), shows it in full and sends only after a yes (browser or `gh`); `--dry-run` prints only. ADR 0025.
+
 ### Documentation
 - Phase 13 marked COMPLETED: MCP connect and demo-port smoke with the released `v1.0.0-rc.2` binary passed on Windows; install docs checked against the rc.2 assets.
 - Troubleshooting: what `Unsupported class file major version` means.

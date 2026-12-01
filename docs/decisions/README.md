@@ -31,3 +31,5 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0021](0021-crash-recovery-protocol.md) | Durable pre-transform checkpoint recovery | Accepted |
 | [0022](0022-plugin-sdk-protocol-contract.md) | Plugin SDK crate and golden-file protocol contract | Accepted |
 | [0023](0023-community-rules-and-recipes.md) | Community rule files and port recipes | Accepted |
+| [0024](0024-plugin-index-trust-model.md) | Plugin index and install trust model | Accepted |
+| [0025](0025-report-issue-privacy.md) | Issue reporting and privacy | Accepted |
