@@ -61,9 +61,9 @@ same reason as the registry file.
 - `create_project(&ModSpec, parent, engine, store) -> Result<PathBuf>`: the target folder is
   `parent/<mod_id>`, resolved with `resolve_within`, and must not exist or must be empty. Files
   are written through `MigrationEngine::apply_edit_set` as `FileEdit`s with an empty `original`
-  (new files) after a checkpoint, so a failure rolls back. Whether the engine's write path
-  creates new files and parent folders must be confirmed by the first test; if not, add that
-  there, not a second writer.
+  (new files) after a checkpoint, so a failure rolls back. Confirmed (user, and
+  `LocalFileSystem::write`): the write path creates new files and their parent folders, so no
+  second writer is needed. The first test still proves it end to end.
 
 **Not changed:** `loader_templates.toml` keeps serving loader conversion (Phase 9).
 
