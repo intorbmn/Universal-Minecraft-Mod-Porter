@@ -104,6 +104,24 @@ Each milestone is one PR with tests that can fail (README §4).
   that generates and compiles one sample mod per loader × version group (nightly or
   manual, not on every PR).
 
+### 15.H — Create mods from Claude Code and Codex (added 2026-12-02)
+- MCP tools on the existing server (`server/src/mcp.rs`), same gates as Phase 12:
+  - list loaders, versions and features the skeletons support;
+  - create a project from a skeleton in an `allowed_roots` directory (needs `approve=true`);
+  - read the knowledge guide for the chosen loader/version;
+  - build and report errors (reuse 15.D).
+- Edits the agent makes inside a generated project are its own file writes in the user's
+  workspace; UMMP's own writes still go through `MigrationEngine`.
+- Knowledge guides: one data file per loader × version range (registration, events,
+  resources, data generation, build files, Java version, pitfalls), shipped with the
+  skeletons and versioned with them. Synthetic names only; no Mojang code.
+- Client docs: `docs/agents/claude-code.md` and `docs/agents/codex.md` with install,
+  MCP setup for each client, example prompts ("make a Fabric 1.21.1 mod with one block"),
+  and what the user approves. Ready-made skill/config files if the clients support them.
+- Tests: MCP stdio test that lists skeletons, creates a mod for each loader (approve gate
+  red without `approve`), and reads a guide; the generated project matches the 15.A golden.
+- Manual check: from Claude Code and from Codex, create and build a small mod per loader.
+
 ## 6. Docs (same PRs)
 `PROJECT_STATUS.md`, this phase file, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, user guide
 section "Create a mod", and the JDK manager in the troubleshooting guide.
