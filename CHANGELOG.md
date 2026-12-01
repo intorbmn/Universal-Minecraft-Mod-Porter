@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Phase 14 marked COMPLETED: documentation site published on GitHub Pages; `CONTRIBUTING.md` verified from a fresh clone; community KB repository deferred.
+
 ### Added
 - Phase 14.G: nightly `community-regression.yml` and `scripts/community-regression.sh` run port cases (`name | input | args | ok/refuse`), write a job summary and optionally keep a tracking issue (`UMMP_REGRESSION_ISSUE`); not a required PR check.
 - Phase 14.H: documentation site. `docs/SUMMARY.md` and `book/book.toml` (mdBook), `docs.yml` builds it on pull requests and publishes to GitHub Pages from master; `core/tests/docs_book.rs` checks pages and links.

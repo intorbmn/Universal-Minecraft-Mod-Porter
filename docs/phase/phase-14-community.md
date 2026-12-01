@@ -203,3 +203,12 @@ so only CI catches this.
 - Clean-clone review of `CONTRIBUTING.md` (14.A) and the maintainer's review of all user-facing
   text (definition of done).
 - The `ummp-knowledge` repository (default plugin index) is created only after the maintainer agrees.
+
+## Completion (2026-12-02)
+| Done criterion | Evidence |
+|---|---|
+| Contributor follows `CONTRIBUTING.md` from a clean clone | Fresh clone of `0b7e22c`: `cargo build --all`, `cargo test --all` (444 passed), clippy `-D warnings`, fmt check all pass |
+| Template plugin works end to end | `core/tests/plugin_template.rs` in CI |
+| `ummp kb validate` guards the community repo | **Deferred by the user**: no separate community repository for now; the command and its tests exist, the guard is added when the repository is created (BACKLOG) |
+| Book is published | GitHub Pages enabled by the user; Documentation site run [46757828907](https://github.com/intorbmn/Universal-Minecraft-Mod-Porter/actions/runs/46757828907) deployed https://intorbmn.github.io/Universal-Minecraft-Mod-Porter/ (the first deploy failed with `Not Found` before Pages was enabled) |
+| User reviewed user-facing text | User decision: publish `CONTRIBUTING.md`, the documentation site and the CLI messages for users to read |
