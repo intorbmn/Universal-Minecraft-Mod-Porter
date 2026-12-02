@@ -33,4 +33,5 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0023](0023-community-rules-and-recipes.md) | Community rule files and port recipes | Accepted |
 | [0024](0024-plugin-index-trust-model.md) | Plugin index and install trust model | Accepted |
 | [0025](0025-report-issue-privacy.md) | Issue reporting and privacy | Accepted |
-| [0026](0026-mod-skeletons.md) | Mod skeletons as bundled data | Accepted |
+| [0026](0026-mod-skeletons.md) | Mod skeletons as bundled data | Accepted (NeoForge era from 1.20.4, see 0027) |
+| [0027](0027-feature-templates.md) | Feature templates and owned generated files | Accepted |

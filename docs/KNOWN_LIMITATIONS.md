@@ -182,3 +182,13 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - `gradlew` is written without the executable bit. Run `sh gradlew build` (or `gradlew.bat build` on Windows).
 - UMMP does not install a JDK. Install the Java version `ummp new` prints.
 - NeoForge publishes no stable build for Minecraft 26.1 itself; `ummp new --loader neoforge --mc 26.1` refuses and asks for a version with a build (for example 26.1.2).
+
+## Mod Creator features (Phase 15.B)
+- Five features only (block, item, recipe, creative tab, command), each with the properties listed in `docs/CLI.md`. No food, tools, armour, block entities or custom behaviour yet.
+- Textures are generated single-colour placeholders until 15.I.
+- Generated files (`<Main>Content.java`, lang, models, recipes, loot tables, the pickaxe tag) belong to UMMP: edits there are refused unless `--force`, which replaces them. Put your own code in your own classes.
+- IDs cannot be renamed (remove and add). Creative tabs show only this mod's blocks and items.
+- Mods made before 15.B (no `ummp-mod.toml`) are not adopted; recreate them with `ummp new`.
+- NeoForge starts at Minecraft 1.20.4. CI builds one or two Minecraft versions per feature era.
+- Commands reply with fixed text; arguments and logic are not generated.
+- No desktop form or MCP tools for features yet (CLI only).

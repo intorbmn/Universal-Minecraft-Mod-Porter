@@ -166,3 +166,20 @@ Thư mục output phải rỗng hoặc chưa có (mặc định `D:\Claude\ummp-
 `~/ummp-mods/...` trên máy khác). UMMP tra phiên bản loader online; với `--offline` nó dùng
 bảng có sẵn và báo ngày của bảng. Cài đúng bản Java mà lệnh in ra, rồi chạy
 `sh gradlew build` (Windows: `gradlew.bat build`). File jar nằm trong `build/libs/`.
+
+## 12. Thêm tính năng cho mod
+Sau `ummp new`, vào thư mục mod rồi thêm tính năng. Mỗi lệnh dựng lại các file do UMMP sinh
+ra; file của bạn không bao giờ bị đụng tới.
+
+```sh
+cd demo_widget-1.21.1-fabric-...
+ummp feature add item demo_gem --set rarity=epic --set stack_size=16
+ummp feature add block demo_block --set light=7 --set requires_tool=true
+ummp feature add recipe demo_recipe --set kind=shapeless --set ingredients=minecraft:dirt,demo_gem --set result=demo_block
+ummp feature add creative_tab demo_tab --set "title=Demo Things"
+ummp feature add command demo_hello --set "reply=Xin chào!"
+ummp feature list
+sh gradlew build
+```
+Mọi thuộc tính và giới hạn của chúng có trong [CLI.md](CLI.md). Nếu lệnh báo một file sinh ra
+đã bị sửa tay, hãy chuyển phần sửa sang class của bạn, hoặc chạy lại với `--force` để thay file đó.
