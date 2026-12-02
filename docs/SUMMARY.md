@@ -73,3 +73,4 @@
   - [Community rule files and port recipes](decisions/0023-community-rules-and-recipes.md)
   - [Plugin index and install trust model](decisions/0024-plugin-index-trust-model.md)
   - [Issue reporting and privacy](decisions/0025-report-issue-privacy.md)
+  - [Mod skeletons as bundled data](decisions/0026-mod-skeletons.md)

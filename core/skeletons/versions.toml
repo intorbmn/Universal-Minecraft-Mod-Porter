@@ -1,0 +1,32 @@
+# Fallback loader versions for `ummp new --offline` or when the official sources cannot be
+# reached (Phase 15.A, ADR 0026). Online lookup is preferred and always newer.
+# Written 2026-12-02 from memory without network access; refresh from the official sources
+# before a release. Minecraft versions not listed here need the online lookup.
+date = "2026-12-02"
+
+[[version]]
+loader = "fabric"
+minecraft = "1.20.1"
+loader_version = "0.16.5"
+api_version = "0.92.2+1.20.1"
+
+[[version]]
+loader = "fabric"
+minecraft = "1.21.1"
+loader_version = "0.16.5"
+api_version = "0.102.0+1.21.1"
+
+[[version]]
+loader = "forge"
+minecraft = "1.20.1"
+loader_version = "47.3.0"
+
+[[version]]
+loader = "neoforge"
+minecraft = "1.20.4"
+loader_version = "20.4.253"
+
+[[version]]
+loader = "neoforge"
+minecraft = "1.21.1"
+loader_version = "21.1.77"

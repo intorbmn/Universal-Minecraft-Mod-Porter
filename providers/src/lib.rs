@@ -11,9 +11,11 @@
 //! errors, logs or the audit trail.
 
 mod download;
+mod loader_versions;
 mod modrinth;
 mod releases;
 pub use download::fetch_limited;
+pub use loader_versions::{lookup, lookup_at, LoaderVersions, Sources};
 pub use modrinth::ModrinthIndex;
 pub use releases::{check_for_update, check_for_update_at, ReleaseUpdate};
 

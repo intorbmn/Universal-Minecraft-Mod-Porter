@@ -153,3 +153,16 @@ Lệnh thủ công hiển thị lỗi. Kiểm tra nền bỏ qua lỗi và khôn
 - JAR đóng không được port và UMMP không tự tải binary mod.
 - Recovery chỉ rollback và loại trừ thư mục skip của snapshot.
 - Release chưa ký số có thể kích hoạt cảnh báo SmartScreen hoặc Gatekeeper.
+
+## 11. Tạo mod mới
+`ummp new` tạo một project mod rỗng build được, cho Forge, NeoForge hoặc Fabric và
+Minecraft 1.20 trở lên.
+
+```sh
+ummp new --list
+ummp new --loader neoforge --mc 1.21.1 --mod-id demo_widget --name "Demo Widget" --package com.example.demowidget
+```
+Thư mục output phải rỗng hoặc chưa có (mặc định `D:\Claude\ummp-mods\...` trên Windows,
+`~/ummp-mods/...` trên máy khác). UMMP tra phiên bản loader online; với `--offline` nó dùng
+bảng có sẵn và báo ngày của bảng. Cài đúng bản Java mà lệnh in ra, rồi chạy
+`sh gradlew build` (Windows: `gradlew.bat build`). File jar nằm trong `build/libs/`.

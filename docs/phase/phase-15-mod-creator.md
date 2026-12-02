@@ -1,9 +1,31 @@
-# Phase 15 — Mod Creator (planned, not started)
+# Phase 15 — Mod Creator (IN_PROGRESS)
 
 Requested by the user on 2026-11-27. Start only after Phases 13 and 14 are COMPLETED and the
 user says so. This file records the request; it is not an approved design. Design it with
 brainstorming and an ADR before any code. Step-by-step guide:
 [`docs/guides/phase-15-mod-creator.md`](../guides/phase-15-mod-creator.md).
+
+## Progress
+
+### 15.A Mod skeletons and `ummp new` — COMPLETED (pending merge)
+Design: `docs/superpowers/specs/2026-12-02-phase15a-mod-skeletons-design.md`; plan:
+`docs/superpowers/plans/2026-12-02-phase15a-mod-skeletons.md`; ADR 0026; PR #47.
+
+Acceptance and evidence:
+- 9 eras (Forge, NeoForge, Fabric × 1.20 / 1.20.5 / 26.1) create a mod that builds with Gradle
+  and produces a jar: `Skeleton build` run 46855090008 (all 9 era jobs and 5 offline fallback jobs green). The first run
+  (46784247251) failed forge-26 and fabric-26 on wrong pins; fixed from the Forge 26.1 MDK
+  and Fabric's 26.1 example branch.
+- Golden skeleton dumps, placeholder and era tests: `core/tests/skeletons.rs`.
+- Spec validation, refusal of non-empty output, offline fallback: `core/tests/create_mod.rs`,
+  `cli/tests/new_cli.rs` (exit 5 and nothing written on bad input).
+- Online lookup parsing per source: `providers/src/loader_versions.rs` tests.
+- Binary creates go through `MigrationEngine` and roll back: `core/src/migration.rs` tests.
+- Matrix covers every era: `cli/tests/skeleton_workflow_contract.rs`.
+- Mutation checks: stderr fallback text, a removed matrix entry and the binary-create path each
+  turned their test red.
+
+Next: 15.B (block, item, recipe, creative tab, command) — waits for the user.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP
@@ -46,8 +68,9 @@ brainstorming and an ADR before any code. Step-by-step guide:
 ## Answered by the user (2026-12-02) — these replace the defaults in the guide
 - **First features:** block, item, recipe, creative tab, command. Item properties are
   editable (for example stack size, durability, rarity; exact list per loader/version).
-- **Versions:** every loader on every version it supports between Minecraft 1.7 and 26.3
-  (Forge from 1.7, Fabric from 1.14, NeoForge from 1.20.1).
+- **Versions:** every loader on every version it supports from Minecraft 1.12.x to the newest.
+  First 1.20.x → newest, then back to 1.12.x. 1.11.x and older are out of scope
+  (user, 2026-12-02; replaces the earlier 1.7 lower bound).
 - **JDK:** UMMP does not download JDKs. It shows the official download link, or the name and
   version to install, and the user installs it. The installer step and the Settings JDK
   manager therefore guide the user, detect installed JDKs, let the user add a JDK path, and

@@ -8,9 +8,16 @@ use std::io::Read;
 use std::time::Duration;
 
 pub fn fetch_limited(url: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout(Duration::from_mins(1))
-        .build();
+    fetch_with_timeout(url, max_bytes, Duration::from_mins(1))
+}
+
+/// [`fetch_limited`] with a caller-chosen total timeout.
+pub fn fetch_with_timeout(
+    url: &str,
+    max_bytes: usize,
+    timeout: Duration,
+) -> Result<Vec<u8>, String> {
+    let agent = ureq::AgentBuilder::new().timeout(timeout).build();
     let response = agent
         .get(url)
         .set("User-Agent", "Universal-Minecraft-Mod-Porter")
@@ -61,5 +68,19 @@ mod tests {
         let url = serve_once(b"hello!".to_vec());
         assert!(fetch_limited(&url, 5).unwrap_err().contains("larger than"));
         assert!(fetch_limited("http://127.0.0.1:1/x", 5).is_err());
+    }
+
+    #[test]
+    fn a_silent_server_times_out() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/x", listener.local_addr().unwrap());
+        // Accept and never answer, like a network that drops traffic.
+        std::thread::spawn(move || {
+            let _held = listener.accept();
+            std::thread::sleep(Duration::from_secs(30));
+        });
+        let start = std::time::Instant::now();
+        assert!(fetch_with_timeout(&url, 5, Duration::from_secs(1)).is_err());
+        assert!(start.elapsed() < Duration::from_secs(5));
     }
 }

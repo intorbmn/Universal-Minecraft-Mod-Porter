@@ -1,0 +1,85 @@
+# Mod skeleton eras (Phase 15.A, ADR 0026).
+# An era starts at `min_mc` and ends where the next era of the same loader starts;
+# the newest era of a loader is open-ended. `skeleton` is a directory next to this file.
+# Gradle and plugin versions are verified by the skeleton build workflow.
+
+[[era]]
+id = "forge-1.20"
+loader = "forge"
+min_mc = "1.20"
+java = 17
+gradle = "8.8"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-1.20"
+
+[[era]]
+id = "forge-1.20.5"
+loader = "forge"
+min_mc = "1.20.5"
+java = 21
+gradle = "8.14.3"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-1.20.5"
+
+[[era]]
+id = "forge-26"
+loader = "forge"
+min_mc = "26.1"
+java = 25
+gradle = "9.8.2"
+plugin_version = "[7.0.17,8)"
+skeleton = "forge-26"
+
+[[era]]
+id = "neoforge-1.20"
+loader = "neoforge"
+min_mc = "1.20.2"
+java = 17
+gradle = "8.8"
+plugin_version = "2.0.107"
+skeleton = "neoforge-1.20"
+
+[[era]]
+id = "neoforge-1.21"
+loader = "neoforge"
+min_mc = "1.20.5"
+java = 21
+gradle = "8.14.3"
+plugin_version = "2.0.107"
+skeleton = "neoforge-1.21"
+
+[[era]]
+id = "neoforge-26"
+loader = "neoforge"
+min_mc = "26.1"
+java = 25
+gradle = "9.2.1"
+plugin_version = "2.0.137"
+skeleton = "neoforge-26"
+
+[[era]]
+id = "fabric-1.20"
+loader = "fabric"
+min_mc = "1.20"
+java = 17
+gradle = "8.8"
+plugin_version = "1.6-SNAPSHOT"
+skeleton = "fabric-1.20"
+
+[[era]]
+id = "fabric-1.20.5"
+loader = "fabric"
+min_mc = "1.20.5"
+java = 21
+gradle = "8.14.3"
+plugin_version = "1.11-SNAPSHOT"
+skeleton = "fabric-1.20.5"
+
+[[era]]
+id = "fabric-26"
+loader = "fabric"
+min_mc = "26.1"
+java = 25
+gradle = "9.8.2"
+plugin_version = "1.19-SNAPSHOT"
+skeleton = "fabric-26"

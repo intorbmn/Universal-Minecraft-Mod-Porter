@@ -13,6 +13,7 @@ pub mod bytecode;
 pub mod cache;
 pub mod checkpoint;
 pub mod config;
+pub mod create_mod;
 pub mod descriptor;
 pub mod events;
 pub mod filesystem;
@@ -33,6 +34,7 @@ pub mod resources;
 pub mod rulefile;
 pub mod scan;
 pub mod session;
+pub mod skeleton;
 
 pub use knowledge::{BreakingChange, Compatibility, KnowledgeBase, Mapping, ModDependency, Recipe};
 pub use project::ProjectManager;

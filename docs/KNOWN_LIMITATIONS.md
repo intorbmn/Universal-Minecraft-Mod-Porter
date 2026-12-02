@@ -173,3 +173,12 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - **14.G community regression:** the nightly workflow only ports cases (`ok` = exit 0, `refuse` = exit 1–5); it does not build the ported sources on GitHub runners or compare file contents, because the GitHub build backend needs a sandbox repository and credentials. It has never run on a schedule yet (a new workflow runs only from the default branch), and the community cases folder does not exist until `ummp-knowledge` is created.
 - **14.H documentation site:** the book config and workflow were written without a local `mdbook build` (a downloaded `mdbook` binary was not run here); `core/tests/docs_book.rs` checks the table of contents and the links between pages, and CI builds the book. External links are not checked, Mermaid diagrams show as code blocks (no `mdbook-mermaid`), and Pages must be enabled once by the maintainer (Settings → Pages → GitHub Actions). Pages outside `docs/SUMMARY.md` (phase files, guides, drafts) are not published.
 - **14.F issue reporting:** the report takes files the person names, not a session id, and redaction is pattern-based (read the preview). Browser mode is limited to a 7,000-character URL; longer reports need `--gh`, which needs an authenticated GitHub CLI.
+
+## Mod Creator (Phase 15.A)
+- `ummp new` makes an empty mod only: no blocks, items, recipes, creative tabs or commands yet (15.B onwards). No UI or MCP tool for it yet.
+- Minecraft 1.20 and newer only. 1.12–1.19 are planned; 1.11 and older are out of scope.
+- Loader versions are looked up online (10 s timeout). The bundled fallback table (`core/skeletons/versions.toml`) is dated, can be stale and covers fewer Minecraft versions; the CLI says when and why it was used. Every entry is built offline by the `Skeleton build` workflow.
+- The skeleton build check uses one Minecraft version per era; other patch versions in the same era are not built in CI.
+- `gradlew` is written without the executable bit. Run `sh gradlew build` (or `gradlew.bat build` on Windows).
+- UMMP does not install a JDK. Install the Java version `ummp new` prints.
+- NeoForge publishes no stable build for Minecraft 26.1 itself; `ummp new --loader neoforge --mc 26.1` refuses and asks for a version with a build (for example 26.1.2).

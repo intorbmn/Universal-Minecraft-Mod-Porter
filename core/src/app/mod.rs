@@ -151,6 +151,34 @@ pub const EVENT_JOB_LOG: &str = "job.log";
 pub const EVENT_JOB_APPROVAL: &str = "job.approval";
 pub const EVENT_JOB_FINISHED: &str = "job.finished";
 
+/// A new mod project from a skeleton (Phase 15.A).
+#[derive(Debug, Clone)]
+pub struct CreateModRequest {
+    pub spec: crate::create_mod::ModSpec,
+    /// `None` = [`crate::create_mod::default_mod_root`] plus a generated name.
+    pub output: Option<PathBuf>,
+    /// Skip the online lookup and use the bundled version table.
+    pub offline: bool,
+}
+
+/// What `create_mod` wrote.
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateModView {
+    pub output: String,
+    pub files: Vec<String>,
+    pub loader_version: String,
+    pub api_version: Option<String>,
+    /// `online`, or `fallback <table date>`.
+    pub version_source: String,
+    /// Why the online lookup was not used, when it was skipped or failed.
+    pub online_note: Option<String>,
+    pub java: u32,
+}
+
+/// Online loader version lookup, injected by the caller (`providers` depends on `core`).
+pub type LoaderLookup<'a> =
+    &'a dyn Fn(crate::skeleton::ModLoader, &str) -> Result<(String, Option<String>), String>;
+
 /// A port job: the source goes in, a ported copy comes out; the source is never written.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortRequest {
@@ -575,6 +603,113 @@ impl AppServices {
     /// # Errors
     /// Returns [`AppError::Input`] when the input is missing, the output folder is not empty
     /// or lies inside the source folder.
+    /// Creates a new mod project from a skeleton (Phase 15.A). Versions come from `lookup`
+    /// unless `req.offline`; when that fails, the bundled table is used and the view says so.
+    /// The files are written by the migration engine after a checkpoint.
+    pub fn create_mod(
+        &self,
+        req: CreateModRequest,
+        lookup: LoaderLookup<'_>,
+    ) -> Result<CreateModView, AppError> {
+        use crate::create_mod::{fallback_versions, plan_mod, ResolvedVersions, VersionSource};
+        let spec = req.spec;
+        let era = spec.validate().map_err(input_err)?;
+        let output = req.output.unwrap_or_else(|| {
+            crate::create_mod::default_mod_root().join(format!(
+                "{}-{}-{}-{}",
+                spec.mod_id,
+                spec.minecraft,
+                spec.loader,
+                chrono::Utc::now().format("%Y%m%d-%H%M%S")
+            ))
+        });
+        if output.is_file() || (output.exists() && std::fs::read_dir(&output)?.next().is_some()) {
+            return Err(input_err(crate::create_mod::CreateError::OutputNotEmpty(
+                output,
+            )));
+        }
+
+        let online = if req.offline {
+            Err("offline requested".to_string())
+        } else {
+            lookup(spec.loader, &spec.minecraft)
+        };
+        let online = online.and_then(|(loader, api)| {
+            let usable = crate::create_mod::usable_version;
+            if usable(&loader) && api.as_deref().is_none_or(usable) {
+                Ok((loader, api))
+            } else {
+                Err(format!(
+                    "the source returned an unusable version {loader:?} / {api:?}"
+                ))
+            }
+        });
+        let (versions, online_note) = match online {
+            Ok((loader, api)) => (
+                ResolvedVersions {
+                    loader,
+                    api,
+                    source: VersionSource::Online,
+                },
+                None,
+            ),
+            Err(why) => {
+                let fallback =
+                    fallback_versions(spec.loader, &spec.minecraft).ok_or_else(|| {
+                        AppError::Input(format!(
+                            "no {} version for Minecraft {}: online lookup failed ({why}) and the \
+                         bundled table has no entry",
+                            spec.loader, spec.minecraft
+                        ))
+                    })?;
+                (fallback, Some(why))
+            }
+        };
+        let set = plan_mod(&spec, &versions).map_err(input_err)?;
+
+        std::fs::create_dir_all(&output)?;
+        let project = Project::new(output.clone());
+        let snap_dir = default_snapshots(&output);
+        let mut store = load_store(&snap_dir)?;
+        let session_id = Uuid::new_v4();
+        let applied = MigrationEngine::default().apply_edit_set(
+            &set,
+            &project,
+            &mut store,
+            &RunOptions {
+                dry_run: false,
+                snapshot_root: &snap_dir,
+                session_id,
+            },
+        );
+        // The engine already rolled back on failure, and a new mod has nothing to roll back to.
+        drop(store);
+        if snap_dir.exists() {
+            std::fs::remove_dir_all(&snap_dir)?;
+        }
+        applied?;
+
+        let mut files: Vec<String> = set
+            .edits
+            .iter()
+            .map(|e| slash(&e.path))
+            .chain(set.creates.iter().map(|c| slash(&c.path)))
+            .collect();
+        files.sort();
+        Ok(CreateModView {
+            output: slash(&output),
+            files,
+            loader_version: versions.loader,
+            api_version: versions.api,
+            version_source: match versions.source {
+                VersionSource::Online => "online".into(),
+                VersionSource::Fallback { table_date } => format!("fallback {table_date}"),
+            },
+            online_note,
+            java: era.java,
+        })
+    }
+
     pub fn start_port(&self, req: PortRequest) -> Result<Uuid, AppError> {
         check_input(&req.input, false)?;
         let settings = self.settings();

@@ -1,0 +1,106 @@
+# Manual check that every `ummp new` skeleton era produces a mod that builds with Gradle.
+# Runs on pull requests that change the skeletons, or by hand (Actions > Skeleton build).
+name: Skeleton build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "core/skeletons/**"
+      - "scripts/skeleton-build.sh"
+      - ".github/workflows/skeleton-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.era }} (MC ${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - era: forge-1.20
+            loader: forge
+            mc: "1.20.1"
+            java: 17
+          - era: forge-1.20.5
+            loader: forge
+            mc: "1.21.1"
+            java: 21
+          - era: forge-26
+            loader: forge
+            mc: "26.1"
+            java: 25
+          - era: neoforge-1.20
+            loader: neoforge
+            mc: "1.20.4"
+            java: 17
+          - era: neoforge-1.21
+            loader: neoforge
+            mc: "1.21.1"
+            java: 21
+          - era: neoforge-26
+            loader: neoforge
+            # NeoForge has no stable build for 26.1 itself.
+            mc: "26.1.2"
+            java: 25
+          - era: fabric-1.20
+            loader: fabric
+            mc: "1.20.1"
+            java: 17
+          - era: fabric-1.20.5
+            loader: fabric
+            mc: "1.21.1"
+            java: 21
+          - era: fabric-26
+            loader: fabric
+            mc: "26.1"
+            java: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Create and build the mod
+        run: sh scripts/skeleton-build.sh "${{ matrix.loader }}" "${{ matrix.mc }}"
+
+  offline:
+    name: offline ${{ matrix.fallback }} (MC ${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every entry of core/skeletons/versions.toml, so the bundled fallback is proven to build.
+        include:
+          - fallback: fabric
+            mc: "1.20.1"
+            java: 17
+          - fallback: fabric
+            mc: "1.21.1"
+            java: 21
+          - fallback: forge
+            mc: "1.20.1"
+            java: 17
+          - fallback: neoforge
+            mc: "1.20.4"
+            java: 17
+          - fallback: neoforge
+            mc: "1.21.1"
+            java: 21
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Create (offline) and build the mod
+        run: sh scripts/skeleton-build.sh "${{ matrix.fallback }}" "${{ matrix.mc }}" offline

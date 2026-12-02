@@ -814,10 +814,20 @@ pub struct RunOptions<'a> {
     pub session_id: Uuid,
 }
 
+/// A new binary file (for example a Gradle wrapper jar), written by the engine like an edit.
+#[derive(Debug, Clone)]
+pub struct BinaryFile {
+    /// Path relative to the project root.
+    pub path: PathBuf,
+    pub bytes: Vec<u8>,
+}
+
 /// Everything a run would change, computed without writing.
 #[derive(Debug, Clone, Default)]
 pub struct EditSet {
     pub edits: Vec<FileEdit>,
+    /// Binary files to create; removed again by a checkpoint restore.
+    pub creates: Vec<BinaryFile>,
     pub moves: Vec<FileMove>,
     /// Files to delete (relative paths), e.g. a descriptor replaced by loader conversion.
     pub deletes: Vec<PathBuf>,
@@ -1036,6 +1046,11 @@ impl MigrationEngine {
                 .and_then(|abs| project.fs.write(&abs, edit.updated.as_bytes()))
                 .map_err(|e| (edit.path.clone(), e))?;
         }
+        for file in &set.creates {
+            resolve_within(&project.root, &file.path)
+                .and_then(|abs| project.fs.write(&abs, &file.bytes))
+                .map_err(|e| (file.path.clone(), e))?;
+        }
         for m in &set.moves {
             let moved = (|| {
                 let from = resolve_within(&project.root, &m.from)?;
@@ -1073,7 +1088,11 @@ impl MigrationEngine {
         store: &mut CheckpointStore,
         opts: &RunOptions<'_>,
     ) -> Result<Option<Uuid>, MigrationError> {
-        if set.edits.is_empty() && set.moves.is_empty() && set.deletes.is_empty() {
+        if set.edits.is_empty()
+            && set.creates.is_empty()
+            && set.moves.is_empty()
+            && set.deletes.is_empty()
+        {
             return Ok(None);
         }
         let cp = store.snapshot(
@@ -1173,6 +1192,92 @@ mod tests {
 
     fn rewrite(src: &str, rules: &[RenameRule]) -> String {
         TokenRenameTransformer.transform(src, rules).0
+    }
+
+    fn empty_project() -> (tempfile::TempDir, tempfile::TempDir, Project) {
+        let project_dir = tempfile::tempdir().unwrap();
+        let snapshots_dir = tempfile::tempdir().unwrap();
+        let project = Project::new(project_dir.path().to_path_buf());
+        (project_dir, snapshots_dir, project)
+    }
+
+    #[test]
+    fn binary_creates_are_written_and_rolled_back() {
+        let (dir, snaps, project) = empty_project();
+        let bytes = vec![0x50, 0x4B, 0x03, 0x04, 0, 0xFF];
+        let set = EditSet {
+            edits: vec![FileEdit {
+                path: PathBuf::from("settings.gradle"),
+                original: String::new(),
+                updated: "rootProject.name = 'demo_widget'\n".into(),
+                replacements: Vec::new(),
+            }],
+            creates: vec![BinaryFile {
+                path: PathBuf::from("gradle/wrapper/gradle-wrapper.jar"),
+                bytes: bytes.clone(),
+            }],
+            ..EditSet::default()
+        };
+        let opts = RunOptions {
+            dry_run: false,
+            snapshot_root: snaps.path(),
+            session_id: Uuid::new_v4(),
+        };
+        let mut store = CheckpointStore::new();
+        let cp = MigrationEngine::default()
+            .apply_edit_set(&set, &project, &mut store, &opts)
+            .unwrap()
+            .expect("a checkpoint is taken");
+
+        let jar = dir.path().join("gradle/wrapper/gradle-wrapper.jar");
+        assert_eq!(std::fs::read(&jar).unwrap(), bytes);
+        store.restore(cp, &project.root).unwrap();
+        assert!(!jar.exists());
+        assert!(!dir.path().join("settings.gradle").exists());
+    }
+
+    #[test]
+    fn only_binary_creates_still_count_as_work() {
+        let (dir, snaps, project) = empty_project();
+        let set = EditSet {
+            creates: vec![BinaryFile {
+                path: PathBuf::from("a.bin"),
+                bytes: vec![1, 2, 3],
+            }],
+            ..EditSet::default()
+        };
+        let opts = RunOptions {
+            dry_run: false,
+            snapshot_root: snaps.path(),
+            session_id: Uuid::new_v4(),
+        };
+        let cp = MigrationEngine::default()
+            .apply_edit_set(&set, &project, &mut CheckpointStore::new(), &opts)
+            .unwrap();
+        assert!(cp.is_some());
+        assert_eq!(std::fs::read(dir.path().join("a.bin")).unwrap(), [1, 2, 3]);
+    }
+
+    #[test]
+    fn binary_create_outside_project_is_refused() {
+        let (dir, snaps, project) = empty_project();
+        let set = EditSet {
+            creates: vec![BinaryFile {
+                path: PathBuf::from("../escape.jar"),
+                bytes: vec![1],
+            }],
+            ..EditSet::default()
+        };
+        let opts = RunOptions {
+            dry_run: false,
+            snapshot_root: snaps.path(),
+            session_id: Uuid::new_v4(),
+        };
+        let err = MigrationEngine::default()
+            .apply_edit_set(&set, &project, &mut CheckpointStore::new(), &opts)
+            .unwrap_err();
+        assert!(matches!(err, MigrationError::ApplyFailed { .. }), "{err}");
+        assert!(!dir.path().parent().unwrap().join("escape.jar").exists());
     }
 
     #[test]
