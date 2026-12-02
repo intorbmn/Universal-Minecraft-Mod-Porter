@@ -181,3 +181,4 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - The skeleton build check uses one Minecraft version per era; other patch versions in the same era are not built in CI.
 - `gradlew` is written without the executable bit. Run `sh gradlew build` (or `gradlew.bat build` on Windows).
 - UMMP does not install a JDK. Install the Java version `ummp new` prints.
+- NeoForge publishes no stable build for Minecraft 26.1 itself; `ummp new --loader neoforge --mc 26.1` refuses and asks for a version with a build (for example 26.1.2).

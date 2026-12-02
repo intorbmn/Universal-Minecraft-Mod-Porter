@@ -13,7 +13,7 @@ Design: `docs/superpowers/specs/2026-12-02-phase15a-mod-skeletons-design.md`; pl
 
 Acceptance and evidence:
 - 9 eras (Forge, NeoForge, Fabric × 1.20 / 1.20.5 / 26.1) create a mod that builds with Gradle
-  and produces a jar: `Skeleton build` run 46785312832 (all 9 jobs green). The first run
+  and produces a jar: `Skeleton build` run 46787726151 (all 9 jobs green). The first run
   (46784247251) failed forge-26 and fabric-26 on wrong pins; fixed from the Forge 26.1 MDK
   and Fabric's 26.1 example branch.
 - Golden skeleton dumps, placeholder and era tests: `core/tests/skeletons.rs`.
