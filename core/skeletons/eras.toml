@@ -33,7 +33,8 @@ skeleton = "forge-26"
 [[era]]
 id = "neoforge-1.20"
 loader = "neoforge"
-min_mc = "1.20.2"
+# 1.20.2-1.20.3 lack DeferredRegister.Blocks, which feature templates need.
+min_mc = "1.20.4"
 java = 17
 gradle = "8.8"
 plugin_version = "2.0.107"

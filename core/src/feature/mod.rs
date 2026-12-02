@@ -2,6 +2,7 @@
 //! (ADR 0027). The manifest is the source of truth; generated files are rebuilt from it.
 
 pub mod png;
+pub mod render;
 
 use crate::migration::compare_versions;
 use crate::skeleton::ModLoader;
@@ -30,6 +31,8 @@ pub enum FeatureError {
     HandEdited(Vec<String>),
     #[error("{0}")]
     Unsupported(String),
+    #[error("feature template error: {0}")]
+    Template(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }
@@ -181,7 +184,7 @@ fn valid_vanilla_path(path: &str) -> bool {
 }
 
 /// Normalizes an item reference: bare IDs mean this mod. Returns `namespace:path`.
-fn resolve_ref(m: &ModManifest, r: &str) -> Result<String, String> {
+pub(crate) fn resolve_ref(m: &ModManifest, r: &str) -> Result<String, String> {
     let (ns, path) = r.split_once(':').unwrap_or((m.mod_id.as_str(), r));
     if ns == m.mod_id {
         let exists =
@@ -392,12 +395,40 @@ fn validate_feature(m: &ModManifest, f: &Feature) -> Result<(), FeatureError> {
             Err(invalid(f, "durability > 0 needs stack_size = 1"))
         }
         FeatureKind::Recipe => validate_recipe(f, &full),
-        FeatureKind::CreativeTab if !full.props.contains_key("icon") => Err(invalid(
-            f,
-            "icon is required when the mod has no block or item",
-        )),
+        FeatureKind::CreativeTab => validate_tab(m, f, &full),
         _ => Ok(()),
     }
+}
+
+/// A mod's tab shows the mod's own blocks and items.
+fn validate_tab(m: &ModManifest, f: &Feature, full: &Feature) -> Result<(), FeatureError> {
+    let Some(icon) = full.props.get("icon").and_then(Value::as_str) else {
+        return Err(invalid(
+            f,
+            "icon is required when the mod has no block or item",
+        ));
+    };
+    let prefix = format!("{}:", m.mod_id);
+    let own = |r: &str| resolve_ref(m, r).is_ok_and(|x| x.starts_with(&prefix));
+    if !own(icon) {
+        return Err(invalid(
+            f,
+            format!("icon: '{icon}' must be a block or item of this mod"),
+        ));
+    }
+    let items = full
+        .props
+        .get("items")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten();
+    if let Some(bad) = items.filter_map(Value::as_str).find(|r| !own(r)) {
+        return Err(invalid(
+            f,
+            format!("items: '{bad}' must be a block or item of this mod"),
+        ));
+    }
+    Ok(())
 }
 
 fn validate_recipe(f: &Feature, full: &Feature) -> Result<(), FeatureError> {
@@ -467,8 +498,17 @@ fn validate_recipe(f: &Feature, full: &Feature) -> Result<(), FeatureError> {
 pub fn validate(m: &ModManifest) -> Result<(), FeatureError> {
     let mut seen = std::collections::BTreeSet::new();
     for f in &m.features {
-        if !seen.insert((f.kind, f.id.as_str())) {
-            return Err(invalid(f, "is listed twice"));
+        // Blocks and items share the item registry (a block registers its block item).
+        let slot = if f.kind == FeatureKind::Block {
+            FeatureKind::Item
+        } else {
+            f.kind
+        };
+        if !seen.insert((slot, f.id.as_str())) {
+            return Err(invalid(
+                f,
+                "uses an ID that another feature of the same registry already has",
+            ));
         }
         validate_feature(m, f)?;
     }

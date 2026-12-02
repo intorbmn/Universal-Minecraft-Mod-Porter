@@ -1,0 +1,42 @@
+# What changes with the Minecraft version for every loader (Phase 15.B, ADR 0027).
+# A dialect applies from `min_mc` until the next one; later entries only list what changes.
+# Sources: NeoForge and Forge MDKs, Fabric docs reference mods (1.20.4 … 26.1.2).
+
+[[dialect]]
+min_mc = "1.20"
+rl = 'new ResourceLocation({{main_class}}.MOD_ID, "{{id}}")'
+rl_import = "net.minecraft.resources.ResourceLocation"
+permission = ".requires(source -> source.hasPermission({{level}}))"
+permission_import = ""
+recipe_dir = "recipes"
+loot_dir = "loot_tables"
+tag_dir = "blocks"
+result_key = "item"
+string_ingredients = false
+item_definitions = false
+
+[[dialect]]
+min_mc = "1.20.5"
+result_key = "id"
+
+[[dialect]]
+min_mc = "1.21"
+rl = 'ResourceLocation.fromNamespaceAndPath({{main_class}}.MOD_ID, "{{id}}")'
+recipe_dir = "recipe"
+loot_dir = "loot_table"
+tag_dir = "block"
+
+[[dialect]]
+min_mc = "1.21.2"
+string_ingredients = true
+
+[[dialect]]
+min_mc = "1.21.4"
+item_definitions = true
+
+[[dialect]]
+min_mc = "1.21.11"
+rl = 'Identifier.fromNamespaceAndPath({{main_class}}.MOD_ID, "{{id}}")'
+rl_import = "net.minecraft.resources.Identifier"
+permission = ".requires(source -> source.permissions().hasPermission(Permissions.{{level_name}}))"
+permission_import = "net.minecraft.server.permissions.Permissions"

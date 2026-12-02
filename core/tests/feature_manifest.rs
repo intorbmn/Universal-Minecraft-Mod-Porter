@@ -172,3 +172,25 @@ fn manifest_round_trips() {
     let back: ModManifest = toml::from_str(&m.to_toml()).unwrap();
     assert_eq!(back, m);
 }
+
+#[test]
+fn block_and_item_share_id_refused() {
+    let m = manifest("1.21.1", "[[feature]]\nkind = \"block\"\nid = \"ruby\"\n[[feature]]\nkind = \"item\"\nid = \"ruby\"\n");
+    assert!(err(&m).contains("ruby"));
+}
+
+#[test]
+fn tab_refs_must_be_this_mod() {
+    let base = "[[feature]]\nkind = \"item\"\nid = \"ruby\"\n[[feature]]\nkind = \"creative_tab\"\nid = \"gems\"\n[feature.props]\n";
+    assert!(err(&manifest(
+        "1.21.1",
+        &format!("{base}icon = \"minecraft:dirt\"\n")
+    ))
+    .contains("icon"));
+    assert!(err(&manifest(
+        "1.21.1",
+        &format!("{base}items = [\"minecraft:dirt\"]\n")
+    ))
+    .contains("items"));
+    validate(&manifest("1.21.1", &format!("{base}icon = \"ruby\"\n"))).unwrap();
+}
