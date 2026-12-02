@@ -24,7 +24,7 @@ loader_version = "47.3.0"
 [[version]]
 loader = "neoforge"
 minecraft = "1.20.4"
-loader_version = "20.4.237"
+loader_version = "20.4.253"
 
 [[version]]
 loader = "neoforge"
