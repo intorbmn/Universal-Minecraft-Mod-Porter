@@ -1409,6 +1409,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                         project,
                         change: FeatureChange::Add(Feature { kind, id, props }),
                         force,
+                        dry_run: false,
                     })
                 }
                 FeatureCmd::Set {
@@ -1424,6 +1425,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                         project,
                         change: FeatureChange::Set { kind, id, props },
                         force,
+                        dry_run: false,
                     })
                 }
                 FeatureCmd::Remove {
@@ -1437,6 +1439,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                         project,
                         change: FeatureChange::Remove { kind, id },
                         force,
+                        dry_run: false,
                     })
                 }
             }
@@ -1504,6 +1507,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 },
                 output: out,
                 offline,
+                dry_run: false,
             };
             let services = app_services(&config)?;
             let lookup = |l: ummp_core::skeleton::ModLoader, mc: &str| {

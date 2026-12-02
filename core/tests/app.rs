@@ -1331,6 +1331,7 @@ fn create_mod_falls_back_when_a_source_returns_an_unusable_version() {
         },
         output: Some(out.clone()),
         offline: false,
+        dry_run: false,
     };
     let empty = |_: ModLoader, _: &str| Ok((String::new(), None));
     let view = services(dir.path()).create_mod(req, &empty).unwrap();

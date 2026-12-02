@@ -136,18 +136,22 @@ impl ModManifest {
 
 // ---- property table ----
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PropSpec {
     #[serde(rename = "type")]
     ty: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     max: Option<f64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     max_from: Vec<(String, f64)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     max_len: Option<usize>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     values: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     default: Option<Value>,
     #[serde(default)]
     required: bool,
@@ -773,4 +777,31 @@ pub fn parse_set(
         out.insert(key.to_string(), value);
     }
     Ok(out)
+}
+
+/// Every feature kind's properties (type, bounds, default), as JSON for tools and UIs.
+#[must_use]
+pub fn property_specs() -> serde_json::Value {
+    serde_json::to_value(props_table()).expect("property table serializes")
+}
+
+/// Converts a JSON object of properties (from MCP or a UI) into manifest values.
+pub fn props_from_json(
+    kind: FeatureKind,
+    v: &serde_json::Value,
+) -> Result<BTreeMap<String, Value>, FeatureError> {
+    let bad = |reason: String| FeatureError::Invalid {
+        feature: kind.to_string(),
+        reason,
+    };
+    let obj = v
+        .as_object()
+        .ok_or_else(|| bad("props must be a JSON object".into()))?;
+    obj.iter()
+        .map(|(k, x)| {
+            Value::try_from(x)
+                .map(|t| (k.clone(), t))
+                .map_err(|_| bad(format!("{k}: null or unsupported value")))
+        })
+        .collect()
 }

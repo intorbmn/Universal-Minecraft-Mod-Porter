@@ -163,6 +163,8 @@ pub struct CreateModRequest {
     pub output: Option<PathBuf>,
     /// Skip the online lookup and use the bundled version table.
     pub offline: bool,
+    /// Validate and list the files only: no lookup, nothing written.
+    pub dry_run: bool,
 }
 
 /// What `create_mod` wrote.
@@ -665,6 +667,37 @@ impl AppServices {
             )));
         }
 
+        if req.dry_run {
+            // No network and no writes: bundled versions, or a placeholder decided at create time.
+            let versions = fallback_versions(spec.loader, &spec.minecraft).unwrap_or_else(|| {
+                ResolvedVersions {
+                    loader: "decided-when-created".into(),
+                    api: Some("decided-when-created".into()),
+                    source: VersionSource::Online,
+                }
+            });
+            let set = plan_mod(&spec, &versions).map_err(input_err)?;
+            let mut files: Vec<String> = set
+                .edits
+                .iter()
+                .map(|e| slash(&e.path))
+                .chain(set.creates.iter().map(|c| slash(&c.path)))
+                .collect();
+            files.sort();
+            return Ok(CreateModView {
+                output: slash(&output),
+                files,
+                loader_version: versions.loader,
+                api_version: if spec.loader == crate::skeleton::ModLoader::Fabric {
+                    versions.api
+                } else {
+                    None
+                },
+                version_source: "preview".into(),
+                online_note: None,
+                java: era.java,
+            });
+        }
         let online = if req.offline {
             Err("offline requested".to_string())
         } else {
@@ -928,6 +961,8 @@ pub struct FeatureRequest {
     pub change: FeatureChange,
     /// Overwrite or delete generated files that were edited by hand.
     pub force: bool,
+    /// Plan and report the writes without applying them.
+    pub dry_run: bool,
 }
 
 /// The feature list of a mod, with defaults filled in, and what the last change wrote.
@@ -1015,9 +1050,65 @@ impl AppServices {
                 new.features.retain(|f| !(f.kind == kind && f.id == id));
             }
         }
+        let preview = new.clone();
         let set = plan_regeneration(root, &old, new, req.force).map_err(feature_err)?;
+        if req.dry_run {
+            return Ok(feature_view(root, &preview, Some(&set)));
+        }
         apply_now(root, &set)?;
         let m = ModManifest::load(root).map_err(feature_err)?;
         Ok(feature_view(root, &m, Some(&set)))
+    }
+}
+
+/// One skeleton era, as listed for tools and UIs.
+#[derive(Debug, Clone, Serialize)]
+pub struct SkeletonEraView {
+    pub id: String,
+    pub loader: String,
+    pub from: String,
+    pub java: u32,
+}
+
+/// One feature era, as listed for tools and UIs.
+#[derive(Debug, Clone, Serialize)]
+pub struct FeatureEraView {
+    pub id: String,
+    pub loader: String,
+    pub from: String,
+}
+
+/// What `ummp new` and `ummp feature` support: eras and every feature's properties.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModTemplatesView {
+    pub skeletons: Vec<SkeletonEraView>,
+    pub feature_eras: Vec<FeatureEraView>,
+    pub features: serde_json::Value,
+}
+
+impl AppServices {
+    /// Supported loaders, versions and feature properties (read-only).
+    #[must_use]
+    pub fn mod_templates(&self) -> ModTemplatesView {
+        ModTemplatesView {
+            skeletons: crate::skeleton::eras()
+                .iter()
+                .map(|e| SkeletonEraView {
+                    id: e.id.clone(),
+                    loader: e.loader.to_string(),
+                    from: e.min_mc.clone(),
+                    java: e.java,
+                })
+                .collect(),
+            feature_eras: crate::feature::render::feature_eras()
+                .iter()
+                .map(|e| FeatureEraView {
+                    id: e.id.clone(),
+                    loader: e.loader.to_string(),
+                    from: e.min_mc.clone(),
+                })
+                .collect(),
+            features: crate::feature::property_specs(),
+        }
     }
 }

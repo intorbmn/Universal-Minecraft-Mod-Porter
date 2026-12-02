@@ -25,6 +25,7 @@ fn new_mod(dir: &Path) -> (AppServices, PathBuf) {
                 },
                 output: Some(out.clone()),
                 offline: false,
+                dry_run: false,
             },
             &lookup,
         )
@@ -45,6 +46,7 @@ fn add(s: &AppServices, root: &Path, f: Feature, force: bool) -> Result<(), Stri
         project: root.into(),
         change: FeatureChange::Add(f),
         force,
+        dry_run: false,
     })
     .map(|_| ())
     .map_err(|e| e.to_string())
@@ -64,6 +66,7 @@ fn remove(
             id: id.into(),
         },
         force,
+        dry_run: false,
     })
     .map(|_| ())
     .map_err(|e| e.to_string())
@@ -179,6 +182,7 @@ fn missing_generated_file_recreated() {
             props: toml::from_str("rarity = \"rare\"").unwrap(),
         },
         force: false,
+        dry_run: false,
     })
     .unwrap();
     assert!(root.join(GEM_TEXTURE).is_file());
@@ -223,6 +227,7 @@ fn set_cannot_change_id_and_unknown_feature_fails() {
                 props: toml::from_str(props).unwrap(),
             },
             force: false,
+            dry_run: false,
         })
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -309,4 +314,97 @@ fn not_a_feature_mod_is_refused() {
     )
     .unwrap_err();
     assert!(err.contains("ummp new"), "{err}");
+}
+
+#[test]
+fn dry_run_writes_nothing_and_lists_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let (s, root) = new_mod(dir.path());
+    let before = tree(&root);
+    let view = s
+        .feature_apply(FeatureRequest {
+            project: root.clone(),
+            change: FeatureChange::Add(feature(FeatureKind::Item, "demo_gem", "")),
+            force: false,
+            dry_run: true,
+        })
+        .unwrap();
+    assert_eq!(tree(&root), before, "dry run wrote files");
+    assert!(
+        view.written
+            .iter()
+            .any(|p| p.ends_with("textures/item/demo_gem.png")),
+        "{:?}",
+        view.written
+    );
+    assert!(
+        view.features.iter().any(|f| f.id == "demo_gem"),
+        "preview shows the new list"
+    );
+}
+
+#[test]
+fn create_preview_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = AppServices::open(Settings::new(dir.path().join("data"))).unwrap();
+    let out = dir.path().join("preview");
+    let never = |_: ModLoader, _: &str| -> Result<(String, Option<String>), String> {
+        panic!("preview must not look versions up")
+    };
+    let view = s
+        .create_mod(
+            CreateModRequest {
+                spec: ModSpec {
+                    loader: ModLoader::Forge,
+                    minecraft: "26.1".into(),
+                    mod_id: "demo_widget".into(),
+                    name: "Demo Widget".into(),
+                    package: "com.example.demowidget".into(),
+                },
+                output: Some(out.clone()),
+                offline: false,
+                dry_run: true,
+            },
+            &never,
+        )
+        .unwrap();
+    assert!(!out.exists());
+    assert!(
+        view.files.iter().any(|f| f == "ummp-mod.toml"),
+        "{:?}",
+        view.files
+    );
+    assert_eq!(view.java, 25);
+}
+
+#[test]
+fn templates_view_lists_eras_and_properties() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = AppServices::open(Settings::new(dir.path().join("data"))).unwrap();
+    let v = serde_json::to_value(s.mod_templates()).unwrap();
+    assert!(v["skeletons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["id"] == "fabric-26" && e["java"] == 25));
+    assert!(v["feature_eras"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["id"] == "neoforge-1.20.4"));
+    assert_eq!(v["features"]["item"]["stack_size"]["max"], 64.0);
+    assert_eq!(v["features"]["item"]["rarity"]["values"][3], "epic");
+}
+
+#[test]
+fn props_from_json_types_and_errors() {
+    use ummp_core::feature::props_from_json;
+    let ok = props_from_json(FeatureKind::Recipe, &serde_json::json!({"kind": "shaped", "pattern": ["XX"], "keys": {"X": "minecraft:dirt"}, "count": 2})).unwrap();
+    assert_eq!(ok["count"].as_integer(), Some(2));
+    assert!(ok["keys"].is_table());
+    let e = props_from_json(FeatureKind::Item, &serde_json::json!({"rarity": null}))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("rarity"), "{e}");
+    assert!(props_from_json(FeatureKind::Item, &serde_json::json!(["not", "an object"])).is_err());
 }
