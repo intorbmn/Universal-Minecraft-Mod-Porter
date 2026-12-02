@@ -153,3 +153,16 @@ The manual command reports the failure. Automatic checks fail silently and retry
 - Closed JARs are not ported and UMMP does not download mod binaries.
 - Recovery is rollback-only and excludes configured snapshot skip directories.
 - Unsigned releases may trigger SmartScreen or Gatekeeper warnings.
+
+## 11. Create a new mod
+`ummp new` writes an empty mod project that builds, for Forge, NeoForge or Fabric and
+Minecraft 1.20 or newer.
+
+```sh
+ummp new --list
+ummp new --loader neoforge --mc 1.21.1 --mod-id demo_widget --name "Demo Widget" --package com.example.demowidget
+```
+The output folder must be empty or missing (default `D:\Claude\ummp-mods\...` on Windows,
+`~/ummp-mods/...` elsewhere). UMMP looks up the loader version online; with `--offline`
+it uses its bundled table and tells you its date. Install the Java version it prints, then
+run `sh gradlew build` (Windows: `gradlew.bat build`). The jar is in `build/libs/`.

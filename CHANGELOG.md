@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Phase 15.A: `ummp new` creates an empty, buildable Forge, NeoForge or Fabric mod for Minecraft 1.20 and newer from bundled skeletons (ADR 0026). Loader versions come from the official sources, with a dated bundled fallback (`--offline`). `--list` shows the eras; `--json` reports the version source.
+- `EditSet` can create binary files (used for the Gradle wrapper jar).
+- `Skeleton build` workflow builds one mod per era.
+
 ### Removed
 - Superseded Phase 9–14 rough drafts (`docs/drafts/`), the Phase 11.B handoff note, and a plan ledger that was tracked by mistake (`.superpowers/` is now git-ignored). All remain in git history.
 
