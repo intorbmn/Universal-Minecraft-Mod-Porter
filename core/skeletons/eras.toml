@@ -26,8 +26,8 @@ id = "forge-26"
 loader = "forge"
 min_mc = "26.1"
 java = 25
-gradle = "9.2.1"
-plugin_version = "[7.0,8.0)"
+gradle = "9.8.2"
+plugin_version = "[7.0.17,8)"
 skeleton = "forge-26"
 
 [[era]]
@@ -80,6 +80,6 @@ id = "fabric-26"
 loader = "fabric"
 min_mc = "26.1"
 java = 25
-gradle = "9.2.1"
-plugin_version = "1.13-SNAPSHOT"
+gradle = "9.8.2"
+plugin_version = "1.19-SNAPSHOT"
 skeleton = "fabric-26"
