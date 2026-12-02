@@ -35,7 +35,7 @@ and AI-written features.
   renames (remove + add); a recipe or an explicit tab list that uses a block or item blocks its
   removal; a tab without `items` lists the whole mod live; tab icons and items are this mod's.
 
-### Eras as built (CI run 46874109512: 11 builds, all five features)
+### Eras as built (CI run 46875973395: 11 builds, all five features)
 | Loader | Era from | Difference |
 |---|---|---|
 | Forge | 1.20 | `FMLJavaModLoadingContext.get()` |

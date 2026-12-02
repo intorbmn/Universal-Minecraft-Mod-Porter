@@ -32,7 +32,7 @@ Design: `docs/superpowers/specs/2026-12-02-phase15b-feature-templates-design.md`
 Acceptance and evidence:
 - Every feature era builds a jar with one block, two items (properties incl. durability,
   rarity, fire resistance), a shaped and a shapeless recipe, a creative tab and two commands:
-  `Skeleton build` run 46874109512 (11 feature builds, Forge 1.20.1/1.21.1/1.21.4/26.1,
+  `Skeleton build` run 46875973395 (11 feature builds incl. commands at permission 0–4, Forge 1.20.1/1.21.1/1.21.4/26.1,
   NeoForge 1.20.4/1.21.1/26.1.2, Fabric 1.20.1/1.21.1/1.21.4/26.1), plus all 15.A jobs.
 - Golden output per feature era with hostile text: `core/tests/feature_render.rs`.
 - Manifest validation, bounds per version, references, escaping: `core/tests/feature_manifest.rs`.
