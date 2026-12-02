@@ -37,6 +37,11 @@ When omitted, the allowed root defaults to the current user's home directory. Ev
 | `ummp_job(id)` | Reads job state, progress, logs and result |
 | `ummp_cancel(id)` | Requests cancellation of a running job |
 | `ummp_rollback(project, checkpoint?, confirm)` | Restores a checkpoint only with `confirm=true` |
+| `ummp_mod_templates()` | Read-only: loaders and Minecraft versions for new mods (with Java), feature eras, every feature property |
+| `ummp_mod_guide(loader, minecraft)` | Read-only Markdown guide for coding agents, with example code generated for that exact version |
+| `ummp_create_mod(loader, minecraft, mod_id, name, package, output, offline?, approve)` | `approve=false` previews the files; `approve=true` creates the mod in a new or empty folder |
+| `ummp_features(project)` | Read-only feature list of a mod made by UMMP |
+| `ummp_feature(project, action, kind, id, props?, force?, approve)` | `action` add/set/remove; `approve=false` previews written and deleted files; `approve=true` applies |
 
 Long-running operations return a job UUID. Poll with `ummp_job`; read the report resource for the Markdown summary.
 
@@ -52,6 +57,7 @@ Long-running operations return a job UUID. Poll with `ummp_job`; read the report
 - All paths are restricted to canonical `allowed_roots`.
 - Porting is plan-only unless the caller explicitly sends `approve=true`. The MCP client should obtain human approval before doing so.
 - Rollback is refused unless `confirm=true`.
+- Creating a mod and changing features are previews unless `approve=true`; generated files edited by hand are refused unless `force=true`. Guides for Claude Code and Codex: [agents/claude-code.md](agents/claude-code.md), [agents/codex.md](agents/codex.md).
 - Local builds are allowed only when the application risk check reports Low. GitHub Actions is the preferred backend.
 - MCP does not expose AI providers, credentials, arbitrary shell execution, REST authentication tokens, or HTTP transport.
 - Stdout is reserved for MCP protocol messages. Diagnostics must go to stderr.
