@@ -34,14 +34,8 @@ fn values() -> BTreeMap<&'static str, String> {
     map
 }
 
-fn skeleton_dir(era: &Era) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("skeletons")
-        .join(&era.skeleton)
-}
-
 #[test]
-fn every_era_has_a_skeleton_and_manifest() {
+fn every_era_has_a_skeleton() {
     for era in eras() {
         let files = skeleton_files(era);
         let paths: Vec<_> = files.iter().map(|f| f.path).collect();
@@ -58,11 +52,6 @@ fn every_era_has_a_skeleton_and_manifest() {
         ] {
             assert!(paths.contains(&shared), "{}: missing {shared}", era.id);
         }
-        assert!(
-            skeleton_dir(era).join("manifest.toml").is_file(),
-            "{}",
-            era.id
-        );
     }
 }
 
@@ -96,38 +85,24 @@ fn every_placeholder_in_every_skeleton_is_known() {
     }
 }
 
-#[derive(serde::Deserialize)]
-struct Manifest {
-    anchor: Vec<Anchor>,
-}
-
-#[derive(serde::Deserialize)]
-struct Anchor {
-    file: String,
-    marker: String,
-}
-
 #[test]
-fn anchors_listed_in_manifest_exist_in_files() {
+fn main_class_calls_the_feature_content_class() {
     for era in eras() {
-        let text = std::fs::read_to_string(skeleton_dir(era).join("manifest.toml")).unwrap();
-        let manifest: Manifest = toml::from_str(&text).unwrap();
-        assert!(!manifest.anchor.is_empty(), "{}", era.id);
-        for anchor in manifest.anchor {
-            let file = skeleton_files(era)
-                .into_iter()
-                .find(|f| f.path == anchor.file)
-                .unwrap_or_else(|| panic!("{}: anchor file {} missing", era.id, anchor.file));
-            let SkeletonBody::Text(body) = file.body else {
-                panic!("{}: anchor file is binary", era.id)
-            };
-            assert!(
-                body.contains(&anchor.marker),
-                "{}: {}",
-                era.id,
-                anchor.marker
-            );
-        }
+        let main = skeleton_files(era)
+            .into_iter()
+            .find(|f| f.path.ends_with("{{main_class}}.java"))
+            .unwrap();
+        let SkeletonBody::Text(body) = main.body else {
+            panic!("{}: main class is binary", era.id)
+        };
+        assert!(
+            body.contains("{{main_class}}Content.register("),
+            "{}",
+            era.id
+        );
+        // Every mod `ummp new` can create must also take features.
+        ummp_core::feature::render::feature_era(era.loader, &era.min_mc)
+            .unwrap_or_else(|e| panic!("{}: {e}", era.id));
     }
 }
 

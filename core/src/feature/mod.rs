@@ -571,3 +571,16 @@ pub fn java_string(s: &str) -> String {
 pub fn json_string(s: &str) -> String {
     serde_json::to_string(s).expect("strings serialize")
 }
+
+/// SHA-256 of `bytes` as lowercase hex, the form stored in `generated`.
+#[must_use]
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    format!("{:x}", sha2::Sha256::digest(bytes))
+}
+
+/// Slash form of a relative path, as used for `generated` keys.
+#[must_use]
+pub fn slash_path(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/")
+}

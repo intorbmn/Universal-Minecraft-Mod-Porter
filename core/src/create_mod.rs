@@ -1,6 +1,7 @@
 //! New mod projects from skeletons (Phase 15.A, ADR 0026): validate the user's spec and plan
 //! the files as an [`EditSet`] that the migration engine writes after a checkpoint.
 
+use crate::feature::{self, ModManifest};
 use crate::migration::{BinaryFile, EditSet, FileEdit};
 use crate::skeleton::{
     era_for, render, skeleton_files, Era, ModLoader, SkeletonBody, SkeletonError,
@@ -37,6 +38,8 @@ pub struct ResolvedVersions {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CreateError {
+    #[error(transparent)]
+    Feature(#[from] feature::FeatureError),
     #[error("invalid mod ID '{0}': use 2-64 characters, lowercase letters, digits and '_', starting with a letter")]
     InvalidModId(String),
     #[error(
@@ -264,6 +267,41 @@ pub fn plan_mod(spec: &ModSpec, versions: &ResolvedVersions) -> Result<EditSet, 
             }),
         }
     }
+
+    // Every new mod is feature-ready: the manifest plus the (empty) generated files.
+    let mut manifest = ModManifest {
+        loader: spec.loader,
+        minecraft: spec.minecraft.clone(),
+        mod_id: spec.mod_id.clone(),
+        name: spec.name.trim().to_string(),
+        package: spec.package.clone(),
+        main_class: values["main_class"].clone(),
+        features: Vec::new(),
+        generated: BTreeMap::new(),
+    };
+    for (path, bytes) in feature::render::render(&manifest)? {
+        manifest
+            .generated
+            .insert(feature::slash_path(&path), feature::sha256_hex(&bytes));
+        match String::from_utf8(bytes) {
+            Ok(updated) => set.edits.push(FileEdit {
+                path,
+                original: String::new(),
+                updated,
+                replacements: Vec::new(),
+            }),
+            Err(e) => set.creates.push(BinaryFile {
+                path,
+                bytes: e.into_bytes(),
+            }),
+        }
+    }
+    set.edits.push(FileEdit {
+        path: PathBuf::from(feature::MANIFEST),
+        original: String::new(),
+        updated: manifest.to_toml(),
+        replacements: Vec::new(),
+    });
     Ok(set)
 }
 

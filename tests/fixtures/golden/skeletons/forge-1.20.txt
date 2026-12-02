@@ -432,7 +432,7 @@ public class DemoWidget {
     public static final String MOD_ID = "demo_widget";
 
     public DemoWidget() {
-        // ummp:registrations
+        DemoWidgetContent.register();
     }
 }
 === src/main/resources/META-INF/mods.toml
@@ -458,10 +458,6 @@ mandatory = true
 versionRange = "[9.9.9]"
 ordering = "NONE"
 side = "BOTH"
-=== src/main/resources/assets/demo_widget/lang/en_us.json
-{
-  "demo_widget.name": "Demo Widget"
-}
 === src/main/resources/pack.mcmeta
 {
   "pack": {

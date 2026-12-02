@@ -426,13 +426,14 @@ rootProject.name = 'demo_widget'
 package com.example.demowidget;
 
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(DemoWidget.MOD_ID)
 public class DemoWidget {
     public static final String MOD_ID = "demo_widget";
 
-    public DemoWidget() {
-        // ummp:registrations
+    public DemoWidget(FMLJavaModLoadingContext context) {
+        DemoWidgetContent.register(context);
     }
 }
 === src/main/resources/META-INF/mods.toml
@@ -458,7 +459,3 @@ mandatory = true
 versionRange = "[9.9.9]"
 ordering = "NONE"
 side = "BOTH"
-=== src/main/resources/assets/demo_widget/lang/en_us.json
-{
-  "demo_widget.name": "Demo Widget"
-}
