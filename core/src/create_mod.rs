@@ -189,6 +189,17 @@ pub fn main_class_name(name: &str, mod_id: &str) -> String {
     class
 }
 
+/// `D:\Claude\ummp-mods` on Windows, `~/ummp-mods` elsewhere (same pattern as ports).
+#[must_use]
+pub fn default_mod_root() -> PathBuf {
+    if cfg!(windows) {
+        return PathBuf::from(r"D:\Claude\ummp-mods");
+    }
+    std::env::var_os("HOME")
+        .map_or_else(|| PathBuf::from("."), PathBuf::from)
+        .join("ummp-mods")
+}
+
 /// Plans every file of the project. Pure: nothing is written.
 pub fn plan_mod(spec: &ModSpec, versions: &ResolvedVersions) -> Result<EditSet, CreateError> {
     let era = spec.validate()?;

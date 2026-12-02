@@ -863,6 +863,7 @@ const fn command_name(command: &Commands) -> &'static str {
         Commands::Build { .. } => "build",
         Commands::Port { .. } => "port",
         Commands::Adapters => "adapters",
+        Commands::New { .. } => "new",
         Commands::Pack { .. } => "pack",
         Commands::Rollback { .. } => "rollback",
         Commands::Recover { .. } => "recover",
@@ -1380,6 +1381,84 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
 
         Commands::Pack { cmd } => {
             exit_code = run_pack(cmd, &config)?;
+        }
+
+        Commands::New {
+            loader,
+            minecraft,
+            mod_id,
+            name,
+            package,
+            out,
+            offline,
+            list,
+        } => {
+            if list {
+                let eras = ummp_core::skeleton::eras();
+                if json_mode {
+                    output::set_result(serde_json::json!({
+                        "eras": eras.iter().map(|e| serde_json::json!({
+                            "id": e.id, "loader": e.loader.to_string(),
+                            "from": e.min_mc, "java": e.java,
+                        })).collect::<Vec<_>>(),
+                    }));
+                } else {
+                    println!("{:<10} {:<8} java  era", "loader", "from");
+                    for e in eras {
+                        println!("{:<10} {:<8} {:<5} {}", e.loader, e.min_mc, e.java, e.id);
+                    }
+                    println!("Each era runs until the next one of the same loader starts.");
+                }
+                return Ok(0);
+            }
+            let missing = || CliFailure::new(ExitCode::InvalidInput, "missing argument");
+            let loader: ummp_core::skeleton::ModLoader = loader
+                .ok_or_else(missing)?
+                .parse()
+                .map_err(|e: String| CliFailure::new(ExitCode::InvalidInput, e))?;
+            let request = ummp_core::app::CreateModRequest {
+                spec: ummp_core::create_mod::ModSpec {
+                    loader,
+                    minecraft: minecraft.ok_or_else(missing)?,
+                    mod_id: mod_id.ok_or_else(missing)?,
+                    name: name.ok_or_else(missing)?,
+                    package: package.ok_or_else(missing)?,
+                },
+                output: out,
+                offline,
+            };
+            let services = app_services(&config)?;
+            let lookup = |l: ummp_core::skeleton::ModLoader, mc: &str| {
+                ummp_ai_providers::lookup(&l.to_string(), mc).map(|v| (v.loader, v.api))
+            };
+            let view = services
+                .create_mod(request, &lookup)
+                .map_err(|error| map_app_error(&error))?;
+            if let Some(note) = &view.online_note {
+                eprintln!(
+                    "offline: used bundled versions ({}) because {note}",
+                    view.version_source
+                );
+            }
+            if json_mode {
+                output::set_result(serde_json::to_value(&view)?);
+            } else {
+                println!("Created mod: {}", view.output);
+                println!(
+                    "Loader {} ({}){}",
+                    view.loader_version,
+                    view.version_source,
+                    view.api_version
+                        .as_deref()
+                        .map(|a| format!(", Fabric API {a}"))
+                        .unwrap_or_default()
+                );
+                println!("Files: {}", view.files.len());
+                println!(
+                    "Build with Java {}: gradlew build (Windows: gradlew.bat build)",
+                    view.java
+                );
+            }
         }
 
         Commands::Adapters => {

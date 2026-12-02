@@ -393,6 +393,35 @@ pub enum Commands {
     },
     /// List technology adapters and how far each one goes.
     Adapters,
+    /// Create a new, empty mod project from a skeleton (Forge, NeoForge, Fabric; Minecraft
+    /// 1.20 and newer). `--list` shows the supported loader and version ranges.
+    New {
+        /// Loader: forge, neoforge or fabric.
+        #[arg(long, required_unless_present = "list")]
+        loader: Option<String>,
+        /// Minecraft version, for example 1.21.1.
+        #[arg(long = "mc", required_unless_present = "list")]
+        minecraft: Option<String>,
+        /// Mod ID: 2-64 lowercase letters, digits or '_', starting with a letter.
+        #[arg(long, required_unless_present = "list")]
+        mod_id: Option<String>,
+        /// Display name of the mod.
+        #[arg(long, required_unless_present = "list")]
+        name: Option<String>,
+        /// Java package, for example com.example.mymod.
+        #[arg(long, required_unless_present = "list")]
+        package: Option<String>,
+        /// Output folder (default: D:\Claude\ummp-mods\<mod>-<mc>-<loader>-<time> on Windows,
+        /// ~/ummp-mods/... elsewhere). Must be empty or missing.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Use the bundled version table instead of the official online sources.
+        #[arg(long)]
+        offline: bool,
+        /// List supported loaders and Minecraft version ranges.
+        #[arg(long, conflicts_with_all = ["loader", "minecraft", "mod_id", "name", "package", "out", "offline"])]
+        list: bool,
+    },
     /// Modpacks: inspect, migrate to another Minecraft version/loader, convert between formats.
     /// Exit codes: 0 done, 2 refused (High-risk JAR, use --allow-risk), 3 done but some mods
     /// are left for you (see UMMP_PACK_REPORT.md).

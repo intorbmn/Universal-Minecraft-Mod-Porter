@@ -119,6 +119,23 @@ ummp port <input> --recipe <name|file> # recipe fills --to/--from/--loader/--min
 
 `port --to` is optional when a recipe gives `to`. Formats and rules: [COMMUNITY_RULES.md](COMMUNITY_RULES.md).
 
+## Create a new mod (Phase 15.A)
+`ummp new` writes an empty, buildable mod project from a bundled skeleton.
+Supported: Forge, NeoForge and Fabric, Minecraft 1.20 and newer.
+
+```sh
+ummp new --list
+ummp new --loader fabric --mc 1.21.1 --mod-id demo_widget --name "Demo Widget" --package com.example.demowidget
+```
+- Loader versions come from the official sources (Fabric meta and Maven, Forge promotions,
+  NeoForge Maven). With `--offline`, or when they cannot be reached, UMMP uses its bundled
+  table and says so on stderr (`version_source` in `--json` is `fallback <date>`).
+- `--out` must be missing or empty. The default is `D:\Claude\ummp-mods\<mod>-<mc>-<loader>-<time>`
+  on Windows and `~/ummp-mods/...` elsewhere.
+- Files are written through the migration engine after a checkpoint, like every other edit.
+- Build it with the Java version the command prints: `sh gradlew build` (Windows: `gradlew.bat build`).
+- Invalid mod ID, package or name exits with code 5 and writes nothing.
+
 ## Update checks
 
 Run `ummp update --check` to query the latest stable GitHub Release. UMMP prints the release tag and URL but never downloads or installs an update. The check uses the GitHub Releases API and sends no telemetry.
