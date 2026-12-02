@@ -4,7 +4,11 @@
 //! metadata) through [`fetch_limited`]. An unexpected response is an error, never a guess:
 //! the caller then uses its bundled fallback table and says so.
 
-use crate::download::fetch_limited;
+use crate::download::fetch_with_timeout;
+use std::time::Duration;
+
+/// Version metadata is small; a dead network should fall back to the bundled table quickly.
+const LOOKUP_TIMEOUT: Duration = Duration::from_secs(10);
 use serde_json::Value;
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
@@ -55,13 +59,13 @@ pub fn lookup_at(sources: &Sources, loader: &str, mc: &str) -> Result<LoaderVers
 }
 
 fn get_json(url: &str, what: &str) -> Result<Value, String> {
-    let body = fetch_limited(url, MAX_BYTES)?;
+    let body = fetch_with_timeout(url, MAX_BYTES, LOOKUP_TIMEOUT)?;
     serde_json::from_slice(&body).map_err(|e| format!("{what}: invalid JSON from {url}: {e}"))
 }
 
 /// `<version>` values of a Maven `maven-metadata.xml`, in file order.
 fn maven_versions(url: &str, what: &str) -> Result<Vec<String>, String> {
-    let body = fetch_limited(url, MAX_BYTES)?;
+    let body = fetch_with_timeout(url, MAX_BYTES, LOOKUP_TIMEOUT)?;
     let text =
         String::from_utf8(body).map_err(|_| format!("{what}: metadata at {url} is not text"))?;
     if !text.contains("<metadata") {

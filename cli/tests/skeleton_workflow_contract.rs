@@ -1,6 +1,7 @@
 //! The manual skeleton build matrix must build every era that `ummp new` can create.
 
 const WORKFLOW: &str = include_str!("../../.github/workflows/skeleton-build.yml");
+const VERSIONS: &str = include_str!("../../core/skeletons/versions.toml");
 const ERAS: &str = include_str!("../../core/skeletons/eras.toml");
 
 fn era_ids() -> Vec<&'static str> {
@@ -37,4 +38,25 @@ fn workflow_is_manual_and_builds_with_gradle() {
     ] {
         assert!(WORKFLOW.contains(fragment), "missing {fragment}");
     }
+}
+
+#[test]
+fn every_fallback_entry_is_built_offline() {
+    let mut loader = "";
+    let mut n = 0;
+    for line in VERSIONS.lines().map(str::trim) {
+        if let Some(l) = line.strip_prefix("loader = \"") {
+            loader = l.trim_end_matches('"');
+        } else if let Some(mc) = line.strip_prefix("minecraft = \"") {
+            let mc = mc.trim_end_matches('"');
+            let row = format!("- fallback: {loader}\n            mc: \"{mc}\"\n");
+            assert!(
+                WORKFLOW.contains(&row),
+                "no offline build for {loader} {mc}"
+            );
+            n += 1;
+        }
+    }
+    assert!(n >= 5, "parsed only {n} fallback entries");
+    assert!(WORKFLOW.contains("--offline") || WORKFLOW.contains(" offline"));
 }

@@ -69,3 +69,38 @@ jobs:
           java-version: ${{ matrix.java }}
       - name: Create and build the mod
         run: sh scripts/skeleton-build.sh "${{ matrix.loader }}" "${{ matrix.mc }}"
+
+  offline:
+    name: offline ${{ matrix.fallback }} (MC ${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every entry of core/skeletons/versions.toml, so the bundled fallback is proven to build.
+        include:
+          - fallback: fabric
+            mc: "1.20.1"
+            java: 17
+          - fallback: fabric
+            mc: "1.21.1"
+            java: 21
+          - fallback: forge
+            mc: "1.20.1"
+            java: 17
+          - fallback: neoforge
+            mc: "1.20.4"
+            java: 17
+          - fallback: neoforge
+            mc: "1.21.1"
+            java: 21
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Create (offline) and build the mod
+        run: sh scripts/skeleton-build.sh "${{ matrix.fallback }}" "${{ matrix.mc }}" offline

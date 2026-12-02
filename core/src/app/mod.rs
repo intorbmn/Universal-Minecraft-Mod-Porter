@@ -682,7 +682,11 @@ impl AppServices {
                 session_id,
             },
         );
-        save_store(&snap_dir, &store)?;
+        // The engine already rolled back on failure, and a new mod has nothing to roll back to.
+        drop(store);
+        if snap_dir.exists() {
+            std::fs::remove_dir_all(&snap_dir)?;
+        }
         applied?;
 
         let mut files: Vec<String> = set

@@ -1435,10 +1435,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 .create_mod(request, &lookup)
                 .map_err(|error| map_app_error(&error))?;
             if let Some(note) = &view.online_note {
-                eprintln!(
-                    "offline: used bundled versions ({}) because {note}",
-                    view.version_source
-                );
+                eprintln!("{}", fallback_message(offline, &view.version_source, note));
             }
             if json_mode {
                 output::set_result(serde_json::to_value(&view)?);
@@ -1542,4 +1539,30 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
     }
 
     Ok(exit_code)
+}
+
+/// Says why `ummp new` used the bundled version table.
+fn fallback_message(offline: bool, source: &str, note: &str) -> String {
+    if offline {
+        format!("offline: used bundled versions ({source})")
+    } else {
+        format!("online lookup not used ({note}); used bundled versions ({source})")
+    }
+}
+
+#[cfg(test)]
+mod fallback_message_tests {
+    use super::fallback_message;
+
+    #[test]
+    fn says_offline_only_when_asked() {
+        let asked = fallback_message(true, "fallback 2026-12-02", "offline mode");
+        assert!(asked.starts_with("offline:"), "{asked}");
+        let failed = fallback_message(false, "fallback 2026-12-02", "timed out");
+        assert!(!failed.contains("offline"), "{failed}");
+        assert!(
+            failed.contains("timed out") && failed.contains("2026-12-02"),
+            "{failed}"
+        );
+    }
 }
