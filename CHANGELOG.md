@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Phase 15.A/15.B: Mod Creator core. `core::creator` validates a `ModSpec` (loader, Minecraft version, mod id, name, package, features), renders the project from `creator_templates.toml` (`schema = 1`) and writes it as new files through `MigrationEngine` after a checkpoint. Templates for NeoForge 1.21.1 and Fabric 1.21.1 with block, item, recipe and creative tab (tab: NeoForge only). ADR 0026.
+
 ### Removed
 - Superseded Phase 9–14 rough drafts (`docs/drafts/`), the Phase 11.B handoff note, and a plan ledger that was tracked by mistake (`.superpowers/` is now git-ignored). All remain in git history.
 
