@@ -60,3 +60,34 @@ fn every_fallback_entry_is_built_offline() {
     assert!(n >= 5, "parsed only {n} fallback entries");
     assert!(WORKFLOW.contains("--offline") || WORKFLOW.contains(" offline"));
 }
+
+const FEATURE_ERAS: &str = include_str!("../../core/features/eras.toml");
+
+#[test]
+fn every_feature_era_is_built() {
+    let ids: Vec<&str> = FEATURE_ERAS
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("id = \""))
+        .map(|rest| rest.trim_end_matches('"'))
+        .collect();
+    assert!(ids.len() >= 9, "parsed {ids:?}");
+    for id in &ids {
+        assert!(
+            WORKFLOW.contains(&format!("- feature_era: {id}\n")),
+            "no features build for era {id}"
+        );
+    }
+    for row in WORKFLOW
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("- feature_era: "))
+    {
+        assert!(
+            ids.contains(&row),
+            "workflow builds unknown feature era {row}"
+        );
+    }
+    assert!(
+        WORKFLOW.contains("features"),
+        "the job must run the script in features mode"
+    );
+}
