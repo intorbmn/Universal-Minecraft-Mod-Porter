@@ -65,7 +65,7 @@ pub enum CreateError {
     Skeleton(#[from] SkeletonError),
 }
 
-const JAVA_KEYWORDS: &[&str] = &[
+pub(crate) const JAVA_KEYWORDS: &[&str] = &[
     "abstract",
     "assert",
     "boolean",
@@ -122,14 +122,14 @@ const JAVA_KEYWORDS: &[&str] = &[
     "_",
 ];
 
-fn valid_mod_id(id: &str) -> bool {
+pub(crate) fn valid_mod_id(id: &str) -> bool {
     let mut chars = id.chars();
     (2..=64).contains(&id.len())
         && chars.next().is_some_and(|c| c.is_ascii_lowercase())
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-fn valid_package(package: &str) -> bool {
+pub(crate) fn valid_package(package: &str) -> bool {
     !package.is_empty()
         && package.split('.').all(|part| {
             let mut chars = part.chars();
@@ -141,7 +141,7 @@ fn valid_package(package: &str) -> bool {
         })
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     !name.trim().is_empty()
         && !name
             .chars()

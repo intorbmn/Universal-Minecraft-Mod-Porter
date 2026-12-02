@@ -494,8 +494,46 @@ fn validate_recipe(f: &Feature, full: &Feature) -> Result<(), FeatureError> {
     Ok(())
 }
 
-/// Validates every feature of the manifest; the first problem is returned.
+fn valid_java_identifier(s: &str) -> bool {
+    let mut c = s.chars();
+    c.next()
+        .is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
+        && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
+        && !crate::create_mod::JAVA_KEYWORDS.contains(&s)
+}
+
+/// The project fields flow into Java source and paths, and the manifest may be hand-edited
+/// or come from someone else's repository: check them like `ummp new` does.
+fn validate_project(m: &ModManifest) -> Result<(), FeatureError> {
+    use crate::create_mod::{valid_mod_id, valid_name, valid_package};
+    let bad = |field: &str, why: &str| FeatureError::Parse(format!("{field}: {why}"));
+    if !valid_mod_id(&m.mod_id) {
+        return Err(bad(
+            "mod_id",
+            "use 2-64 lowercase letters, digits and '_', starting with a letter",
+        ));
+    }
+    if !valid_package(&m.package) {
+        return Err(bad(
+            "package",
+            "use lowercase Java package segments like com.example.mymod",
+        ));
+    }
+    if !valid_java_identifier(&m.main_class) {
+        return Err(bad("main_class", "must be one Java class name"));
+    }
+    if !valid_name(&m.name) {
+        return Err(bad(
+            "name",
+            "must be non-empty text without quotes, backslashes or control characters",
+        ));
+    }
+    Ok(())
+}
+
+/// Validates the project fields and every feature of the manifest; the first problem is returned.
 pub fn validate(m: &ModManifest) -> Result<(), FeatureError> {
+    validate_project(m)?;
     let mut seen = std::collections::BTreeSet::new();
     for f in &m.features {
         // Blocks and items share the item registry (a block registers its block item).
@@ -556,6 +594,12 @@ pub fn java_string(s: &str) -> String {
             0x22 => out.push_str("\\\""),
             0x5C => out.push_str("\\\\"),
             0x0A => out.push_str("\\n"),
+            0x0D => out.push_str("\\r"),
+            0x09 => out.push_str("\\t"),
+            // Java decodes \uXXXX before parsing, so control characters must use octal escapes.
+            0x00..=0x1F | 0x7F => {
+                let _ = write!(out, "\\{unit:03o}");
+            }
             0x20..=0x7E => out.push(char::from(u8::try_from(unit).expect("ascii"))),
             _ => {
                 let _ = write!(out, "\\u{unit:04x}");

@@ -192,3 +192,4 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - NeoForge starts at Minecraft 1.20.4. CI builds one or two Minecraft versions per feature era.
 - Commands reply with fixed text; arguments and logic are not generated.
 - No desktop form or MCP tools for features yet (CLI only).
+- Changing `loader` or `minecraft` in `ummp-mod.toml` by hand regenerates the feature files for the new version but leaves `build.gradle` and the loader descriptor as they were; create a new mod with `ummp new` instead.

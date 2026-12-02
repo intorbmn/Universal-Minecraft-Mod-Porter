@@ -194,3 +194,35 @@ fn tab_refs_must_be_this_mod() {
     .contains("items"));
     validate(&manifest("1.21.1", &format!("{base}icon = \"ruby\"\n"))).unwrap();
 }
+
+#[test]
+fn hostile_project_fields_refused() {
+    let good = manifest("1.21.1", "");
+    validate(&good).unwrap();
+    let mut m = good.clone();
+    m.package = "demo.x; public class Evil { static {} } class Y".into();
+    assert!(err(&m).contains("package"));
+    let mut m = good.clone();
+    m.main_class = "A{static{}}class B".into();
+    assert!(err(&m).contains("main_class"));
+    let mut m = good.clone();
+    m.mod_id = "demo\"widget".into();
+    assert!(err(&m).contains("mod_id"));
+    let mut m = good.clone();
+    m.package = "demo.class".into();
+    assert!(err(&m).contains("package"), "Java keyword");
+    let mut m = good;
+    m.name = "  ".into();
+    assert!(err(&m).contains("name"));
+}
+
+#[test]
+fn control_characters_never_become_unicode_escapes() {
+    // Java decodes \uXXXX before parsing, so \u000d would end the string literal.
+    let s = java_string("a\rb\tc\u{0}d\u{1f}e\u{2028}");
+    assert!(
+        !s.to_ascii_lowercase().contains("\\u000") && !s.contains("\\u001"),
+        "{s}"
+    );
+    assert_eq!(s, "\"a\\rb\\tc\\000d\\037e\\u2028\"");
+}

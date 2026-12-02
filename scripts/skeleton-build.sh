@@ -26,6 +26,10 @@ if [ "$mode" = features ]; then
   f add creative_tab demo_tab --set "title=Demo Things"
   f add command demo_hello --set "reply=Hello from Demo Widget" --set permission=2
   f add command demo_ping
+  # Every permission level, so each Permissions constant (1.21.11+) is compiled.
+  f add command demo_mod --set permission=1
+  f add command demo_admin --set permission=3
+  f add command demo_owner --set permission=4
   f list
 fi
 cd "$out"
