@@ -86,6 +86,49 @@ pub struct Cli {
 }
 
 #[derive(Subcommand)]
+pub enum FeatureCmd {
+    /// List the mod's features with every property, defaults filled in.
+    List {
+        /// Mod project made by `ummp new` (default: current folder).
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+    },
+    /// Add a feature: block, item, recipe, creative_tab or command.
+    Add {
+        kind: String,
+        id: String,
+        /// A property as key=value; repeat for more. Lists: a,b. Recipe keys: X=minecraft:dirt;S=demo_gem.
+        #[arg(long = "set", value_name = "KEY=VALUE")]
+        set: Vec<String>,
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+        /// Overwrite generated files that were edited by hand.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Change properties of a feature (the ID cannot change: remove and add instead).
+    Set {
+        kind: String,
+        id: String,
+        #[arg(long = "set", value_name = "KEY=VALUE", required = true)]
+        set: Vec<String>,
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+        #[arg(long)]
+        force: bool,
+    },
+    /// Remove a feature and its generated files.
+    Remove {
+        kind: String,
+        id: String,
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+        #[arg(long)]
+        force: bool,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum PluginsCmd {
     /// List installed plugins in the UMMP data directory.
     List,
@@ -393,6 +436,12 @@ pub enum Commands {
     },
     /// List technology adapters and how far each one goes.
     Adapters,
+    /// Add, change or remove features (block, item, recipe, creative tab, command) of a mod
+    /// made by `ummp new`. Generated files are rebuilt from ummp-mod.toml.
+    Feature {
+        #[command(subcommand)]
+        cmd: FeatureCmd,
+    },
     /// Create a new, empty mod project from a skeleton (Forge, NeoForge, Fabric; Minecraft
     /// 1.20 and newer). `--list` shows the supported loader and version ranges.
     New {

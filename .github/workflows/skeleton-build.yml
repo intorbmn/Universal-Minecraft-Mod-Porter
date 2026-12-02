@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - "core/skeletons/**"
+      - "core/features/**"
+      - "core/src/feature/**"
       - "scripts/skeleton-build.sh"
       - ".github/workflows/skeleton-build.yml"
 
@@ -104,3 +106,67 @@ jobs:
           java-version: ${{ matrix.java }}
       - name: Create (offline) and build the mod
         run: sh scripts/skeleton-build.sh "${{ matrix.fallback }}" "${{ matrix.mc }}" offline
+
+  features:
+    name: features ${{ matrix.feature_era }} (MC ${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every feature era of core/features/eras.toml, with all five features added.
+        include:
+          - feature_era: forge-1.20
+            loader: forge
+            mc: "1.20.1"
+            java: 17
+          - feature_era: forge-1.20.5
+            loader: forge
+            mc: "1.21.1"
+            java: 21
+          - feature_era: forge-1.21.2
+            loader: forge
+            mc: "1.21.4"
+            java: 21
+          - feature_era: forge-26
+            loader: forge
+            mc: "26.1"
+            java: 25
+          - feature_era: neoforge-1.20.4
+            loader: neoforge
+            mc: "1.20.4"
+            java: 17
+          - feature_era: neoforge-1.20.4
+            loader: neoforge
+            mc: "1.21.1"
+            java: 21
+          - feature_era: neoforge-1.21.10
+            loader: neoforge
+            mc: "26.1.2"
+            java: 25
+          - feature_era: fabric-1.20
+            loader: fabric
+            mc: "1.20.1"
+            java: 17
+          - feature_era: fabric-1.20
+            loader: fabric
+            mc: "1.21.1"
+            java: 21
+          - feature_era: fabric-1.21.2
+            loader: fabric
+            mc: "1.21.4"
+            java: 21
+          - feature_era: fabric-26
+            loader: fabric
+            mc: "26.1"
+            java: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Create the mod, add every feature, build
+        run: sh scripts/skeleton-build.sh "${{ matrix.loader }}" "${{ matrix.mc }}" features

@@ -7,7 +7,7 @@ mod ecosystem;
 mod exit;
 mod output;
 
-use args::{AiArgs, AiKeyCmd, BuildArgs, Cli, Commands, PackCmd, PluginsCmd};
+use args::{AiArgs, AiKeyCmd, BuildArgs, Cli, Commands, FeatureCmd, PackCmd, PluginsCmd};
 use config::CliConfig;
 use exit::{CliFailure, ExitCode};
 use std::fmt::Write as _;
@@ -864,6 +864,7 @@ const fn command_name(command: &Commands) -> &'static str {
         Commands::Port { .. } => "port",
         Commands::Adapters => "adapters",
         Commands::New { .. } => "new",
+        Commands::Feature { .. } => "feature",
         Commands::Pack { .. } => "pack",
         Commands::Rollback { .. } => "rollback",
         Commands::Recover { .. } => "recover",
@@ -1381,6 +1382,83 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
 
         Commands::Pack { cmd } => {
             exit_code = run_pack(cmd, &config)?;
+        }
+
+        Commands::Feature { cmd } => {
+            use ummp_core::app::{FeatureChange, FeatureRequest};
+            use ummp_core::feature::{parse_set, Feature, FeatureKind};
+            let input = |e: String| CliFailure::new(ExitCode::InvalidInput, e);
+            let kind_of = |k: &str| k.parse::<FeatureKind>().map_err(input);
+            let props = |kind: FeatureKind, set: &[String]| {
+                parse_set(kind, set)
+                    .map_err(|e| CliFailure::new(ExitCode::InvalidInput, e.to_string()))
+            };
+            let services = app_services(&config)?;
+            let view = match cmd {
+                FeatureCmd::List { project } => services.feature_list(&project),
+                FeatureCmd::Add {
+                    kind,
+                    id,
+                    set,
+                    project,
+                    force,
+                } => {
+                    let kind = kind_of(&kind)?;
+                    let props = props(kind, &set)?;
+                    services.feature_apply(FeatureRequest {
+                        project,
+                        change: FeatureChange::Add(Feature { kind, id, props }),
+                        force,
+                    })
+                }
+                FeatureCmd::Set {
+                    kind,
+                    id,
+                    set,
+                    project,
+                    force,
+                } => {
+                    let kind = kind_of(&kind)?;
+                    let props = props(kind, &set)?;
+                    services.feature_apply(FeatureRequest {
+                        project,
+                        change: FeatureChange::Set { kind, id, props },
+                        force,
+                    })
+                }
+                FeatureCmd::Remove {
+                    kind,
+                    id,
+                    project,
+                    force,
+                } => {
+                    let kind = kind_of(&kind)?;
+                    services.feature_apply(FeatureRequest {
+                        project,
+                        change: FeatureChange::Remove { kind, id },
+                        force,
+                    })
+                }
+            }
+            .map_err(|error| map_app_error(&error))?;
+            if json_mode {
+                output::set_result(serde_json::to_value(&view)?);
+            } else {
+                for f in &view.features {
+                    let props: Vec<String> =
+                        f.props.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    println!("{} {}  {}", f.kind, f.id, props.join(" "));
+                }
+                if view.features.is_empty() {
+                    println!("No features yet. Add one with `ummp feature add <kind> <id>`.");
+                }
+                for p in &view.written {
+                    println!("wrote   {p}");
+                }
+                for p in &view.deleted {
+                    println!("deleted {p}");
+                }
+            }
         }
 
         Commands::New {

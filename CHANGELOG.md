@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.B: `ummp feature add|set|remove|list` adds blocks, items (stack size, durability, rarity, fire resistance), recipes (shaped, shapeless), creative tabs and commands to a mod made by `ummp new` (ADR 0027). The feature list lives in `ummp-mod.toml`; UMMP rebuilds the files it generated and refuses to overwrite or delete hand-edited ones without `--force`.
+- `Skeleton build` workflow builds every feature era with all five features.
+
+### Changed
+- `ummp new` writes `ummp-mod.toml` and an empty `<Main>Content` class; the main class calls it. NeoForge mods start at Minecraft 1.20.4 (was 1.20.2).
+
+### Added
 - Phase 15.A: `ummp new` creates an empty, buildable Forge, NeoForge or Fabric mod for Minecraft 1.20 and newer from bundled skeletons (ADR 0026). Loader versions come from the official sources, with a dated bundled fallback (`--offline`). `--list` shows the eras; `--json` reports the version source.
 - `EditSet` can create binary files (used for the Gradle wrapper jar).
 - `Skeleton build` workflow builds one mod per era, and every bundled fallback entry offline.

@@ -7,6 +7,6 @@ public class {{main_class}} {
     public static final String MOD_ID = "{{mod_id}}";
 
     public {{main_class}}() {
-        // ummp:registrations
+        {{main_class}}Content.register();
     }
 }

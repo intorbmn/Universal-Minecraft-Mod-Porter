@@ -1,5 +1,0 @@
-# Anchors where Phase 15.B inserts feature code.
-[[anchor]]
-name = "registrations"
-file = "src/main/java/{{package_path}}/{{main_class}}.java"
-marker = "// ummp:registrations"

@@ -1,0 +1,38 @@
+# Properties of each feature kind (Phase 15.B, ADR 0027). Types:
+# int, float, bool, text (max_len), color (#rrggbb), enum (values),
+# ref (item ID), ref_list, ref_map (one-char key -> item ID), text_list.
+# `max_from` raises `max` from a Minecraft version on. Defaults without a value here
+# (display names, tab icon) are derived from the mod in code.
+
+[block]
+name = { type = "text", max_len = 64 }
+hardness = { type = "float", min = 0, max = 50, default = 1.5 }
+resistance = { type = "float", min = 0, max = 3600000, default = 6.0 }
+light = { type = "int", min = 0, max = 15, default = 0 }
+requires_tool = { type = "bool", default = false }
+color = { type = "color", default = "#8a8a8a" }
+
+[item]
+name = { type = "text", max_len = 64 }
+stack_size = { type = "int", min = 1, max = 64, default = 64, max_from = [["1.20.5", 99]] }
+durability = { type = "int", min = 0, max = 100000, default = 0 }
+rarity = { type = "enum", values = ["common", "uncommon", "rare", "epic"], default = "common" }
+fire_resistant = { type = "bool", default = false }
+color = { type = "color", default = "#b04040" }
+
+[recipe]
+kind = { type = "enum", values = ["shaped", "shapeless"], required = true }
+pattern = { type = "text_list" }
+keys = { type = "ref_map" }
+ingredients = { type = "ref_list" }
+result = { type = "ref", required = true }
+count = { type = "int", min = 1, max = 64, default = 1 }
+
+[creative_tab]
+title = { type = "text", max_len = 64 }
+icon = { type = "ref" }
+items = { type = "ref_list" }
+
+[command]
+permission = { type = "int", min = 0, max = 4, default = 0 }
+reply = { type = "text", max_len = 256, default = "Hello!" }

@@ -16,7 +16,7 @@ edit (ADR 0005/0006).
   shared by all eras. `core/build.rs` embeds them at build time.
 - **Eras.** `core/skeletons/eras.toml` lists eras by loader with `min_mc`, Java, Gradle
   and plugin version. An era runs until the next era of the same loader. Shipped eras:
-  Forge 1.20 / 1.20.5 / 26.1, NeoForge 1.20.2 / 1.20.5 / 26.1, Fabric 1.20 / 1.20.5 / 26.1
+  Forge 1.20 / 1.20.5 / 26.1, NeoForge 1.20.4 (was 1.20.2; see ADR 0027) / 1.20.5 / 26.1, Fabric 1.20 / 1.20.5 / 26.1
   (Java 17 / 21 / 25). Versions 1.12–1.19 come later; 1.11 and older are out of scope.
 - **Loader versions online, with a bundled fallback.** `providers::loader_versions` asks
   Fabric meta and Maven, Forge promotions (recommended, else latest) and NeoForge Maven

@@ -16,6 +16,7 @@ pub mod config;
 pub mod create_mod;
 pub mod descriptor;
 pub mod events;
+pub mod feature;
 pub mod filesystem;
 pub mod issue_report;
 pub mod jobs;

@@ -422,14 +422,15 @@ rootProject.name = 'demo_widget'
 === src/main/java/com/example/demowidget/DemoWidget.java
 package com.example.demowidget;
 
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 
 @Mod(DemoWidget.MOD_ID)
 public class DemoWidget {
     public static final String MOD_ID = "demo_widget";
 
-    public DemoWidget() {
-        // ummp:registrations
+    public DemoWidget(IEventBus modEventBus) {
+        DemoWidgetContent.register(modEventBus);
     }
 }
 === src/main/resources/META-INF/neoforge.mods.toml
@@ -455,7 +456,3 @@ type = "required"
 versionRange = "[9.9.9]"
 ordering = "NONE"
 side = "BOTH"
-=== src/main/resources/assets/demo_widget/lang/en_us.json
-{
-  "demo_widget.name": "Demo Widget"
-}

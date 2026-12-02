@@ -49,6 +49,11 @@ fn new_offline_creates_project() {
     assert!(out
         .join("src/main/java/com/example/demowidget/DemoWidget.java")
         .is_file());
+    // Phase 15.B: every new mod is ready for `ummp feature`.
+    assert!(out.join("ummp-mod.toml").is_file());
+    assert!(out
+        .join("src/main/java/com/example/demowidget/DemoWidgetContent.java")
+        .is_file());
     let jar = std::fs::read(out.join("gradle/wrapper/gradle-wrapper.jar")).unwrap();
     assert!(jar.starts_with(b"PK"));
     let stderr = String::from_utf8_lossy(&output.stderr);

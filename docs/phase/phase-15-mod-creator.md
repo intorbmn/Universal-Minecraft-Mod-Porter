@@ -25,7 +25,25 @@ Acceptance and evidence:
 - Mutation checks: stderr fallback text, a removed matrix entry and the binary-create path each
   turned their test red.
 
-Next: 15.B (block, item, recipe, creative tab, command) — waits for the user.
+### 15.B Feature templates and `ummp feature` — COMPLETED (pending merge)
+Design: `docs/superpowers/specs/2026-12-02-phase15b-feature-templates-design.md`; plan:
+`docs/superpowers/plans/2026-12-02-phase15b-feature-templates.md`; ADR 0027; PR #48.
+
+Acceptance and evidence:
+- Every feature era builds a jar with one block, two items (properties incl. durability,
+  rarity, fire resistance), a shaped and a shapeless recipe, a creative tab and two commands:
+  `Skeleton build` run 46875973395 (11 feature builds incl. commands at permission 0–4, Forge 1.20.1/1.21.1/1.21.4/26.1,
+  NeoForge 1.20.4/1.21.1/26.1.2, Fabric 1.20.1/1.21.1/1.21.4/26.1), plus all 15.A jobs.
+- Golden output per feature era with hostile text: `core/tests/feature_render.rs`.
+- Manifest validation, bounds per version, references, escaping: `core/tests/feature_manifest.rs`.
+- Add then remove is byte-identical; hand edits refused (rewrite and delete) until `--force`;
+  dependants; invalid manifest writes nothing; user files untouched: `core/tests/feature_apply.rs`.
+- CLI exit codes and JSON: `cli/tests/feature_cli.rs`; new mods are feature-ready:
+  `core/tests/create_mod.rs`, `core/tests/skeletons.rs`.
+- Mutation checks: stack-size bound, 1.21 recipe folder, hash comparison, list parsing — each
+  turned its tests red.
+
+Next: the user chooses (desktop form, MCP tools 15.H, textures 15.I, or 1.12–1.19).
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

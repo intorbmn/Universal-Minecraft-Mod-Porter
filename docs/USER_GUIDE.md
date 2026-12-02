@@ -166,3 +166,21 @@ The output folder must be empty or missing (default `D:\Claude\ummp-mods\...` on
 `~/ummp-mods/...` elsewhere). UMMP looks up the loader version online; with `--offline`
 it uses its bundled table and tells you its date. Install the Java version it prints, then
 run `sh gradlew build` (Windows: `gradlew.bat build`). The jar is in `build/libs/`.
+
+## 12. Add features to your mod
+After `ummp new`, go into the mod folder and add features. Each command rebuilds the files
+UMMP generated; your own files are never touched.
+
+```sh
+cd demo_widget-1.21.1-fabric-...
+ummp feature add item demo_gem --set rarity=epic --set stack_size=16
+ummp feature add block demo_block --set light=7 --set requires_tool=true
+ummp feature add recipe demo_recipe --set kind=shapeless --set ingredients=minecraft:dirt,demo_gem --set result=demo_block
+ummp feature add creative_tab demo_tab --set "title=Demo Things"
+ummp feature add command demo_hello --set "reply=Hello!"
+ummp feature list
+sh gradlew build
+```
+Every property and its limits are in [CLI.md](CLI.md). If a command says a generated file was
+edited by hand, move your change into your own class, or run it again with `--force` to replace
+the file.

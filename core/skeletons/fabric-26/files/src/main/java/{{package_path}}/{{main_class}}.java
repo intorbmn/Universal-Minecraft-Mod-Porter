@@ -7,6 +7,6 @@ public class {{main_class}} implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        // ummp:registrations
+        {{main_class}}Content.register();
     }
 }

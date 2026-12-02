@@ -119,7 +119,8 @@ fn plan_contains_every_skeleton_file_and_no_placeholders() {
     let era = era_for(ModLoader::Fabric, "1.21.1").unwrap();
     assert_eq!(
         set.edits.len() + set.creates.len(),
-        skeleton_files(era).len()
+        // + content class, lang file and ummp-mod.toml (Phase 15.B)
+        skeleton_files(era).len() + 3
     );
     let main = set
         .edits
@@ -172,4 +173,61 @@ fn unusable_version_strings_are_refused() {
     let f = spec(ModLoader::Fabric, "1.21.1");
     assert!(plan_mod(&f, &online("0.16.5", Some(""))).is_err());
     assert!(plan_mod(&f, &online("0.16.5", Some("0.102.0+1.21.1"))).is_ok());
+}
+
+#[test]
+fn new_mod_has_manifest_and_content_class() {
+    use sha2::Digest;
+    use std::collections::BTreeSet;
+    for (loader, mc, api) in [
+        (ModLoader::Forge, "1.20.1", None),
+        (ModLoader::Forge, "1.21.1", None),
+        (ModLoader::Forge, "26.1", None),
+        (ModLoader::NeoForge, "1.20.4", None),
+        (ModLoader::NeoForge, "1.21.1", None),
+        (ModLoader::Fabric, "1.21.1", Some("0.102.0+1.21.1")),
+        (ModLoader::Fabric, "26.1", Some("0.145.1+26.1")),
+    ] {
+        let set = plan_mod(&spec(loader, mc), &online("1.0.0", api)).unwrap();
+        let text = |p: &str| {
+            set.edits
+                .iter()
+                .find(|e| e.path.to_string_lossy().replace('\\', "/") == p)
+                .map_or_else(|| panic!("{loader} {mc}: no {p}"), |e| e.updated.clone())
+        };
+        let manifest: ummp_core::feature::ModManifest =
+            toml::from_str(&text("ummp-mod.toml")).unwrap();
+        assert!(manifest.features.is_empty());
+        assert_eq!(manifest.main_class, "DemoWidget");
+        let content = "src/main/java/com/example/demowidget/DemoWidgetContent.java";
+        let lang = "src/main/resources/assets/demo_widget/lang/en_us.json";
+        assert_eq!(
+            manifest.generated.keys().collect::<Vec<_>>(),
+            [content, lang],
+            "{loader} {mc}"
+        );
+        for (path, hash) in &manifest.generated {
+            assert_eq!(
+                &format!("{:x}", sha2::Sha256::digest(text(path).as_bytes())),
+                hash
+            );
+        }
+        let main = text("src/main/java/com/example/demowidget/DemoWidget.java");
+        assert!(
+            main.contains("DemoWidgetContent.register("),
+            "{loader} {mc}:\n{main}"
+        );
+        assert!(!main.contains("ummp:registrations"));
+        let paths: Vec<_> = set
+            .edits
+            .iter()
+            .map(|e| e.path.clone())
+            .chain(set.creates.iter().map(|c| c.path.clone()))
+            .collect();
+        assert_eq!(
+            paths.len(),
+            paths.iter().collect::<BTreeSet<_>>().len(),
+            "duplicate paths"
+        );
+    }
 }

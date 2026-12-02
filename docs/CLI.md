@@ -136,6 +136,38 @@ ummp new --loader fabric --mc 1.21.1 --mod-id demo_widget --name "Demo Widget" -
 - Build it with the Java version the command prints: `sh gradlew build` (Windows: `gradlew.bat build`).
 - Invalid mod ID, package or name exits with code 5 and writes nothing.
 
+## Add features to a mod (Phase 15.B)
+`ummp feature` adds, changes and removes features of a mod made by `ummp new`:
+`block`, `item`, `recipe`, `creative_tab` and `command`. The list lives in `ummp-mod.toml`
+at the project root; UMMP rebuilds the files it generated (the `<Main>Content` class, the
+lang file, models, textures, loot tables and recipes) from that list.
+
+```sh
+ummp feature add item demo_gem --set rarity=epic --set stack_size=16
+ummp feature add block demo_block --set hardness=3 --set light=7 --set requires_tool=true
+ummp feature add recipe demo_gem_recipe --set kind=shaped --set pattern=XX,XX \
+  --set keys="X=minecraft:dirt" --set result=demo_gem --set count=2
+ummp feature add creative_tab demo_tab --set title="Demo Things"
+ummp feature add command demo_hello --set reply="Hello!" --set permission=2
+ummp feature set item demo_gem --set fire_resistant=true
+ummp feature remove recipe demo_gem_recipe
+ummp feature list            # --json for scripts; --project DIR on every subcommand
+```
+
+| Feature | Properties (default) |
+|---|---|
+| block | `name`, `hardness` 0–50 (1.5), `resistance` 0–3600000 (6), `light` 0–15 (0), `requires_tool` (false), `color` placeholder texture (`#8a8a8a`) |
+| item | `name`, `stack_size` 1–64, 1–99 from 1.20.5 (64), `durability` 0 = none, > 0 needs stack 1 (0), `rarity` common/uncommon/rare/epic, `fire_resistant` (false), `color` (`#b04040`) |
+| recipe | `kind` shaped/shapeless, `pattern` 1–3 rows of the same width, `keys` `X=item;Y=item`, `ingredients` (shapeless, 1–9), `result`, `count` 1–64 (1) |
+| creative_tab | `title`, `icon` (first block or item), `items` (all blocks and items of the mod, kept up to date) |
+| command | `permission` 0–4 (0), `reply` text up to 256 characters ("Hello!") |
+
+- Item references: `minecraft:<id>`, or a block or item of this mod (`demo_gem` or `demo_widget:demo_gem`). Creative tabs list only this mod's blocks and items.
+- Invalid input (also in a hand-edited `ummp-mod.toml`) exits with code 5 and writes nothing.
+- A generated file you edited by hand is never overwritten or deleted silently: the command stops and names it; add `--force` to replace it. Your own files are never touched.
+- Removing a block or item that a recipe or a tab's explicit `items` list uses is refused until you remove those first. IDs cannot be renamed: remove and add instead.
+- Supported: Forge 1.20+, NeoForge 1.20.4+, Fabric 1.20+. Textures are generated single-colour placeholders.
+
 ## Update checks
 
 Run `ummp update --check` to query the latest stable GitHub Release. UMMP prints the release tag and URL but never downloads or installs an update. The check uses the GitHub Releases API and sends no telemetry.
