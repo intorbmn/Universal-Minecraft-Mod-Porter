@@ -13,6 +13,7 @@ pub mod bytecode;
 pub mod cache;
 pub mod checkpoint;
 pub mod config;
+pub mod creator;
 pub mod descriptor;
 pub mod events;
 pub mod filesystem;

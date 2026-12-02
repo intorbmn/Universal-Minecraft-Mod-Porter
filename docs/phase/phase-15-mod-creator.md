@@ -54,3 +54,26 @@ brainstorming and an ADR before any code. Step-by-step guide:
 - Templates must use synthetic sample names in repo fixtures (CLAUDE.md) and must not
   contain Mojang code.
 - Mods users create are their own; UMMP does not publish them.
+
+## Progress
+
+### 15.A + 15.B — template model, generator, feature templates (in review, 2026-12-02)
+Design: `docs/superpowers/specs/2026-12-02-phase15ab-mod-creator-core-design.md`; decision:
+ADR 0026. Scope decided by the user: Forge, NeoForge and Fabric on 1.21.1 and 1.20.1; features
+block, item, recipe, creative tab.
+
+Done and tested (`core/tests/creator.rs`, 13 tests, plus 3 unit tests in `core/src/creator.rs`):
+- Validation of mod id, package, name, loader, version, features and `requires`.
+- `generate` is pure and deterministic; the feature order the user ticks does not change output.
+- `create_project` writes new files through `MigrationEngine` after a checkpoint; refuses a
+  non-empty folder; writes nothing for an invalid spec.
+- Mutation checks (each made the named tests fail, then restored): lang slot not rendered (9
+  fail), tab-items slot not rendered (2 fail), feature order follows the user (1 fail),
+  non-empty check skipped (1 fail).
+
+Not done, so this milestone is **not** COMPLETED:
+- Templates exist for NeoForge 1.21.1 and Fabric 1.21.1 only. Forge 1.20.1/1.21.1, NeoForge
+  1.20.1 and Fabric 1.20.1 need pinned versions from the official MDK; they are refused, not
+  guessed.
+- Nothing compiles the generated Java (15.D/15.G).
+- Fabric has no creative-tab template (see KNOWN_LIMITATIONS).
