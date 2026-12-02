@@ -21,12 +21,20 @@ fn workflow_covers_every_era() {
         );
     }
     let entries = WORKFLOW.matches("- era: ").count();
-    assert_eq!(entries, ids.len(), "matrix has eras that eras.toml does not");
+    assert_eq!(
+        entries,
+        ids.len(),
+        "matrix has eras that eras.toml does not"
+    );
 }
 
 #[test]
 fn workflow_is_manual_and_builds_with_gradle() {
-    for fragment in ["workflow_dispatch", "actions/setup-java", "scripts/skeleton-build.sh"] {
+    for fragment in [
+        "workflow_dispatch",
+        "actions/setup-java",
+        "scripts/skeleton-build.sh",
+    ] {
         assert!(WORKFLOW.contains(fragment), "missing {fragment}");
     }
 }
