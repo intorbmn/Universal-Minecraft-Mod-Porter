@@ -1,6 +1,7 @@
 //! Phase 15.B feature templates: the `ummp-mod.toml` manifest, validation and rendering
 //! (ADR 0027). The manifest is the source of truth; generated files are rebuilt from it.
 
+pub mod guide;
 pub mod png;
 pub mod render;
 
