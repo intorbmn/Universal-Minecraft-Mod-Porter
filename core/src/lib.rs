@@ -33,6 +33,7 @@ pub mod resources;
 pub mod rulefile;
 pub mod scan;
 pub mod session;
+pub mod skeleton;
 
 pub use knowledge::{BreakingChange, Compatibility, KnowledgeBase, Mapping, ModDependency, Recipe};
 pub use project::ProjectManager;
