@@ -1,3 +1,533 @@
-//! Phase 15.B feature templates: manifest, validation and rendering (ADR 0027).
+//! Phase 15.B feature templates: the `ummp-mod.toml` manifest, validation and rendering
+//! (ADR 0027). The manifest is the source of truth; generated files are rebuilt from it.
 
 pub mod png;
+
+use crate::migration::compare_versions;
+use crate::skeleton::ModLoader;
+use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use std::fmt::{self, Write as _};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use toml::Value;
+
+/// File name of the manifest at the project root.
+pub const MANIFEST: &str = "ummp-mod.toml";
+
+#[derive(Debug, thiserror::Error)]
+pub enum FeatureError {
+    #[error("{0} has no {MANIFEST}; feature commands work on mods made by `ummp new` (recreate the mod with it)")]
+    NotAFeatureMod(PathBuf),
+    #[error("{MANIFEST} is not valid: {0}")]
+    Parse(String),
+    #[error("{feature}: {reason}")]
+    Invalid { feature: String, reason: String },
+    #[error("{feature} is used by {}; remove those first", .by.join(", "))]
+    Dependants { feature: String, by: Vec<String> },
+    #[error("generated files were edited by hand: {}; use --force to overwrite them", .0.join(", "))]
+    HandEdited(Vec<String>),
+    #[error("{0}")]
+    Unsupported(String),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FeatureKind {
+    Block,
+    Item,
+    Recipe,
+    CreativeTab,
+    Command,
+}
+
+impl FeatureKind {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Block => "block",
+            Self::Item => "item",
+            Self::Recipe => "recipe",
+            Self::CreativeTab => "creative_tab",
+            Self::Command => "command",
+        }
+    }
+}
+
+impl fmt::Display for FeatureKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl std::str::FromStr for FeatureKind {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        Value::String(s.to_string()).try_into().map_err(|_| {
+            format!("unknown feature '{s}' (use block, item, recipe, creative_tab or command)")
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Feature {
+    pub kind: FeatureKind,
+    pub id: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, Value>,
+}
+
+impl Feature {
+    /// `kind id`, as used in messages.
+    #[must_use]
+    pub fn label(&self) -> String {
+        format!("{} {}", self.kind, self.id)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModManifest {
+    pub loader: ModLoader,
+    pub minecraft: String,
+    pub mod_id: String,
+    pub name: String,
+    pub package: String,
+    pub main_class: String,
+    #[serde(default, rename = "feature", skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<Feature>,
+    /// Generated file (slash path) → SHA-256 hex as last written by UMMP.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub generated: BTreeMap<String, String>,
+}
+
+impl ModManifest {
+    pub fn load(root: &Path) -> Result<Self, FeatureError> {
+        let path = root.join(MANIFEST);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err(FeatureError::NotAFeatureMod(root.to_path_buf()))
+            }
+            Err(e) => return Err(e.into()),
+        };
+        toml::from_str(&text).map_err(|e| FeatureError::Parse(e.to_string()))
+    }
+
+    #[must_use]
+    pub fn to_toml(&self) -> String {
+        let body = toml::to_string_pretty(self).expect("manifest serializes");
+        format!("# Managed by UMMP (`ummp feature`). You may edit features by hand; generated files are rebuilt from this list.\n{body}")
+    }
+
+    #[must_use]
+    pub fn find(&self, kind: FeatureKind, id: &str) -> Option<&Feature> {
+        self.features.iter().find(|f| f.kind == kind && f.id == id)
+    }
+}
+
+// ---- property table ----
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PropSpec {
+    #[serde(rename = "type")]
+    ty: String,
+    min: Option<f64>,
+    max: Option<f64>,
+    #[serde(default)]
+    max_from: Vec<(String, f64)>,
+    max_len: Option<usize>,
+    #[serde(default)]
+    values: Vec<String>,
+    default: Option<Value>,
+    #[serde(default)]
+    required: bool,
+}
+
+type PropTable = BTreeMap<FeatureKind, BTreeMap<String, PropSpec>>;
+
+fn props_table() -> &'static PropTable {
+    static T: OnceLock<PropTable> = OnceLock::new();
+    T.get_or_init(|| {
+        toml::from_str(include_str!("../../features/properties.toml"))
+            .expect("embedded features/properties.toml is valid")
+    })
+}
+
+fn at_least(mc: &str, version: &str) -> bool {
+    matches!(
+        compare_versions(mc, version),
+        Some(Ordering::Greater | Ordering::Equal)
+    )
+}
+
+fn valid_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    id.len() <= 64
+        && chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+fn valid_vanilla_path(path: &str) -> bool {
+    !path.is_empty()
+        && path.chars().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '/' | '.' | '-')
+        })
+}
+
+/// Normalizes an item reference: bare IDs mean this mod. Returns `namespace:path`.
+fn resolve_ref(m: &ModManifest, r: &str) -> Result<String, String> {
+    let (ns, path) = r.split_once(':').unwrap_or((m.mod_id.as_str(), r));
+    if ns == m.mod_id {
+        let exists =
+            m.find(FeatureKind::Item, path).is_some() || m.find(FeatureKind::Block, path).is_some();
+        return if exists {
+            Ok(format!("{ns}:{path}"))
+        } else {
+            Err(format!("'{r}' is not a block or item of this mod"))
+        };
+    }
+    if ns == "minecraft" && valid_vanilla_path(path) {
+        Ok(format!("{ns}:{path}"))
+    } else {
+        Err(format!(
+            "'{r}' is not a valid item ID (use minecraft:<id> or an item of this mod)"
+        ))
+    }
+}
+
+fn type_name(v: &Value) -> &'static str {
+    v.type_str()
+}
+
+fn check_value(m: &ModManifest, spec: &PropSpec, v: &Value) -> Result<(), String> {
+    let bounds = |x: f64| -> Result<(), String> {
+        let max = spec
+            .max_from
+            .iter()
+            .filter(|(from, _)| at_least(&m.minecraft, from))
+            .map(|(_, max)| *max)
+            .next_back()
+            .or(spec.max);
+        if spec.min.is_some_and(|min| x < min) || max.is_some_and(|max| x > max) {
+            return Err(format!(
+                "{x} is out of range ({}..={} for Minecraft {})",
+                spec.min.unwrap_or(f64::MIN),
+                max.unwrap_or(f64::MAX),
+                m.minecraft
+            ));
+        }
+        Ok(())
+    };
+    let strings = |v: &Value| -> Result<Vec<String>, String> {
+        v.as_array()
+            .ok_or_else(|| format!("expected a list, got {}", type_name(v)))?
+            .iter()
+            .map(|x| {
+                x.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| "expected text in the list".to_string())
+            })
+            .collect()
+    };
+    match spec.ty.as_str() {
+        "int" => {
+            let x = v
+                .as_integer()
+                .ok_or_else(|| format!("expected a whole number, got {}", type_name(v)))?;
+            #[allow(clippy::cast_precision_loss)]
+            bounds(x as f64)
+        }
+        "float" => {
+            #[allow(clippy::cast_precision_loss)]
+            let x = v
+                .as_float()
+                .or_else(|| v.as_integer().map(|i| i as f64))
+                .ok_or_else(|| format!("expected a number, got {}", type_name(v)))?;
+            bounds(x)
+        }
+        "bool" => v
+            .as_bool()
+            .map(|_| ())
+            .ok_or_else(|| format!("expected true or false, got {}", type_name(v))),
+        "text" => {
+            let s = v
+                .as_str()
+                .ok_or_else(|| format!("expected text, got {}", type_name(v)))?;
+            let max = spec.max_len.unwrap_or(256);
+            if s.trim().is_empty() || s.chars().count() > max {
+                return Err(format!("text must be 1..={max} characters"));
+            }
+            Ok(())
+        }
+        "color" => {
+            let s = v.as_str().unwrap_or_default();
+            let hex = s.strip_prefix('#').unwrap_or_default();
+            if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                Ok(())
+            } else {
+                Err(format!("'{s}' is not a colour like #a0b1c2"))
+            }
+        }
+        "enum" => {
+            let s = v.as_str().unwrap_or_default();
+            if spec.values.iter().any(|x| x == s) {
+                Ok(())
+            } else {
+                Err(format!("'{s}' is not one of {}", spec.values.join(", ")))
+            }
+        }
+        "ref" => resolve_ref(m, v.as_str().ok_or("expected an item ID")?).map(|_| ()),
+        "ref_list" => strings(v)?
+            .iter()
+            .try_for_each(|r| resolve_ref(m, r).map(|_| ())),
+        "text_list" => strings(v).map(|_| ()),
+        "ref_map" => {
+            let t = v
+                .as_table()
+                .ok_or_else(|| format!("expected a table, got {}", type_name(v)))?;
+            for (k, r) in t {
+                if k.chars().count() != 1 || k == " " {
+                    return Err(format!("key '{k}' must be one character, not a space"));
+                }
+                resolve_ref(m, r.as_str().ok_or("expected an item ID")?)?;
+            }
+            Ok(())
+        }
+        other => unreachable!("properties.toml has unknown type {other}"),
+    }
+}
+
+/// Title-cases an ID: `ruby_block` → `Ruby Block`.
+#[must_use]
+pub fn display_name(id: &str) -> String {
+    id.split('_')
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map_or_else(String::new, |f| {
+                f.to_ascii_uppercase().to_string() + c.as_str()
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The feature with every default filled in (table defaults, display names, tab icon).
+#[must_use]
+pub fn with_defaults(m: &ModManifest, f: &Feature) -> Feature {
+    let mut out = f.clone();
+    if let Some(specs) = props_table().get(&f.kind) {
+        for (name, spec) in specs {
+            if let Some(d) = &spec.default {
+                out.props.entry(name.clone()).or_insert_with(|| d.clone());
+            }
+        }
+    }
+    let name_key = match f.kind {
+        FeatureKind::Block | FeatureKind::Item => Some("name"),
+        FeatureKind::CreativeTab => Some("title"),
+        _ => None,
+    };
+    if let Some(k) = name_key {
+        out.props
+            .entry(k.into())
+            .or_insert_with(|| Value::String(display_name(&f.id)));
+    }
+    if f.kind == FeatureKind::CreativeTab && !out.props.contains_key("icon") {
+        if let Some(first) = m
+            .features
+            .iter()
+            .find(|x| matches!(x.kind, FeatureKind::Block | FeatureKind::Item))
+        {
+            out.props
+                .insert("icon".into(), Value::String(first.id.clone()));
+        }
+    }
+    out
+}
+
+fn invalid(f: &Feature, reason: impl Into<String>) -> FeatureError {
+    FeatureError::Invalid {
+        feature: f.label(),
+        reason: reason.into(),
+    }
+}
+
+fn validate_feature(m: &ModManifest, f: &Feature) -> Result<(), FeatureError> {
+    if !valid_id(&f.id) {
+        return Err(invalid(
+            f,
+            "ID must be 1-64 characters: lowercase letters, digits and '_', starting with a letter",
+        ));
+    }
+    let specs = &props_table()[&f.kind];
+    for name in f.props.keys() {
+        if !specs.contains_key(name) {
+            return Err(invalid(
+                f,
+                format!(
+                    "unknown property '{name}' (known: {})",
+                    specs.keys().cloned().collect::<Vec<_>>().join(", ")
+                ),
+            ));
+        }
+    }
+    let full = with_defaults(m, f);
+    for (name, spec) in specs {
+        match full.props.get(name) {
+            Some(v) => check_value(m, spec, v).map_err(|e| invalid(f, format!("{name}: {e}")))?,
+            None if spec.required => return Err(invalid(f, format!("{name} is required"))),
+            None => {}
+        }
+    }
+    let int = |k: &str| full.props.get(k).and_then(Value::as_integer).unwrap_or(0);
+    match f.kind {
+        FeatureKind::Item if int("durability") > 0 && int("stack_size") != 1 => {
+            Err(invalid(f, "durability > 0 needs stack_size = 1"))
+        }
+        FeatureKind::Recipe => validate_recipe(f, &full),
+        FeatureKind::CreativeTab if !full.props.contains_key("icon") => Err(invalid(
+            f,
+            "icon is required when the mod has no block or item",
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn validate_recipe(f: &Feature, full: &Feature) -> Result<(), FeatureError> {
+    let shaped = full.props.get("kind").and_then(Value::as_str) == Some("shaped");
+    let has = |k: &str| full.props.contains_key(k);
+    if shaped {
+        if has("ingredients") || !has("pattern") || !has("keys") {
+            return Err(invalid(
+                f,
+                "a shaped recipe needs pattern and keys, not ingredients",
+            ));
+        }
+        let rows: Vec<&str> = full.props["pattern"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        let width = rows.first().map_or(0, |r| r.chars().count());
+        if rows.is_empty()
+            || rows.len() > 3
+            || width == 0
+            || width > 3
+            || rows.iter().any(|r| r.chars().count() != width)
+        {
+            return Err(invalid(
+                f,
+                "pattern must be 1-3 rows of the same width (1-3)",
+            ));
+        }
+        let keys = full.props["keys"].as_table().expect("checked by type");
+        let used: std::collections::BTreeSet<String> = rows
+            .iter()
+            .flat_map(|r| r.chars())
+            .filter(|c| *c != ' ')
+            .map(String::from)
+            .collect();
+        if let Some(missing) = used.iter().find(|c| !keys.contains_key(*c)) {
+            return Err(invalid(
+                f,
+                format!("pattern uses '{missing}' but keys has no entry for it"),
+            ));
+        }
+        if let Some(unused) = keys.keys().find(|k| !used.contains(*k)) {
+            return Err(invalid(
+                f,
+                format!("key '{unused}' is not used in the pattern"),
+            ));
+        }
+    } else {
+        let n = full
+            .props
+            .get("ingredients")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        if has("pattern") || has("keys") || !(1..=9).contains(&n) {
+            return Err(invalid(
+                f,
+                "a shapeless recipe needs 1-9 ingredients and no pattern or keys",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Validates every feature of the manifest; the first problem is returned.
+pub fn validate(m: &ModManifest) -> Result<(), FeatureError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for f in &m.features {
+        if !seen.insert((f.kind, f.id.as_str())) {
+            return Err(invalid(f, "is listed twice"));
+        }
+        validate_feature(m, f)?;
+    }
+    Ok(())
+}
+
+/// Features that reference `kind id` (recipes, explicit creative tab lists).
+#[must_use]
+pub fn dependants(m: &ModManifest, kind: FeatureKind, id: &str) -> Vec<String> {
+    if !matches!(kind, FeatureKind::Block | FeatureKind::Item) {
+        return Vec::new();
+    }
+    let target = format!("{}:{id}", m.mod_id);
+    let refers = |v: &Value| -> bool {
+        let is = |s: &str| resolve_ref(m, s).is_ok_and(|r| r == target) || s == target || s == id;
+        match v {
+            Value::String(s) => is(s),
+            Value::Array(a) => a.iter().filter_map(Value::as_str).any(is),
+            Value::Table(t) => t.values().filter_map(Value::as_str).any(is),
+            _ => false,
+        }
+    };
+    m.features
+        .iter()
+        .filter(|f| match f.kind {
+            FeatureKind::Recipe => ["keys", "ingredients", "result"]
+                .iter()
+                .any(|k| f.props.get(*k).is_some_and(refers)),
+            // A tab without `items` lists the whole mod live, so it never blocks a removal.
+            FeatureKind::CreativeTab => ["items", "icon"]
+                .iter()
+                .any(|k| f.props.get(*k).is_some_and(refers)),
+            _ => false,
+        })
+        .map(Feature::label)
+        .collect()
+}
+
+/// A Java string literal with quotes; everything outside printable ASCII is `\uXXXX`.
+#[must_use]
+pub fn java_string(s: &str) -> String {
+    let mut out = String::from("\"");
+    for unit in s.encode_utf16() {
+        match unit {
+            0x22 => out.push_str("\\\""),
+            0x5C => out.push_str("\\\\"),
+            0x0A => out.push_str("\\n"),
+            0x20..=0x7E => out.push(char::from(u8::try_from(unit).expect("ascii"))),
+            _ => {
+                let _ = write!(out, "\\u{unit:04x}");
+            }
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// A JSON string literal with quotes.
+#[must_use]
+pub fn json_string(s: &str) -> String {
+    serde_json::to_string(s).expect("strings serialize")
+}
