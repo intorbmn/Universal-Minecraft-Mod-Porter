@@ -584,3 +584,88 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 pub fn slash_path(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
 }
+
+/// Plans the writes that bring `root` from `old` to `new`.
+///
+/// Changed and missing generated files are (re)written, files no longer generated are
+/// deleted, and the manifest is rewritten with the new hashes. A file that would be rewritten or deleted and no longer matches the
+/// hash UMMP recorded (or that UMMP never generated) is a hand edit: refused unless `force`.
+pub fn plan_regeneration(
+    root: &Path,
+    old: &ModManifest,
+    mut new: ModManifest,
+    force: bool,
+) -> Result<crate::migration::EditSet, FeatureError> {
+    use crate::migration::{BinaryFile, EditSet, FileEdit};
+    let rendered = render::render(&new)?;
+    let read = |rel: &str| -> Result<Option<Vec<u8>>, FeatureError> {
+        let abs = crate::filesystem::resolve_within(root, Path::new(rel))
+            .map_err(|e| FeatureError::Unsupported(e.to_string()))?;
+        match std::fs::read(abs) {
+            Ok(b) => Ok(Some(b)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    };
+    let edited = |rel: &str, disk: &[u8]| old.generated.get(rel) != Some(&sha256_hex(disk));
+
+    let mut set = EditSet::default();
+    let mut hand = Vec::new();
+    new.generated.clear();
+    for (path, bytes) in rendered {
+        let rel = slash_path(&path);
+        new.generated.insert(rel.clone(), sha256_hex(&bytes));
+        let disk = read(&rel)?;
+        if disk.as_deref() == Some(bytes.as_slice()) {
+            continue;
+        }
+        if let Some(d) = &disk {
+            if edited(&rel, d) {
+                hand.push(rel.clone());
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(updated) => set.edits.push(FileEdit {
+                path,
+                original: disk
+                    .map(|d| String::from_utf8_lossy(&d).into_owned())
+                    .unwrap_or_default(),
+                updated,
+                replacements: Vec::new(),
+            }),
+            Err(e) => set.creates.push(BinaryFile {
+                path,
+                bytes: e.into_bytes(),
+            }),
+        }
+    }
+    for rel in old
+        .generated
+        .keys()
+        .filter(|k| !new.generated.contains_key(*k))
+    {
+        if let Some(d) = read(rel)? {
+            if edited(rel, &d) {
+                hand.push(rel.clone());
+            }
+            set.deletes.push(PathBuf::from(rel));
+        }
+    }
+    if !hand.is_empty() && !force {
+        hand.sort();
+        return Err(FeatureError::HandEdited(hand));
+    }
+    let manifest = new.to_toml();
+    let current = read(MANIFEST)?
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .unwrap_or_default();
+    if current != manifest {
+        set.edits.push(FileEdit {
+            path: PathBuf::from(MANIFEST),
+            original: current,
+            updated: manifest,
+            replacements: Vec::new(),
+        });
+    }
+    Ok(set)
+}

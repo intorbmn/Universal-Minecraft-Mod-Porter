@@ -13,9 +13,13 @@ use crate::adapter::{loader, Handling};
 use crate::ai::orchestrator::OrchestratorError;
 use crate::analyzer::{inspect_jar, AnalyzerEngine};
 use crate::checkpoint::CheckpointError;
+use crate::feature::{
+    dependants, plan_regeneration, with_defaults, Feature, FeatureError, FeatureKind, ModManifest,
+};
 use crate::filesystem::{FileSystem, LocalFileSystem};
 use crate::migration::{
-    MigrationEngine, MigrationError, MigrationPlan, MigrationPlanner, MigrationRequest, RunOptions,
+    EditSet, MigrationEngine, MigrationError, MigrationPlan, MigrationPlanner, MigrationRequest,
+    RunOptions,
 };
 use crate::modpack::PackError;
 use crate::persistence::{DbError, JobDb};
@@ -584,6 +588,38 @@ fn input_err(e: impl std::fmt::Display) -> AppError {
     AppError::Input(e.to_string())
 }
 
+/// Applies `set` through `MigrationEngine` after a checkpoint (ADR 0005/0006), then drops the
+/// snapshot folder: on failure the engine has already restored it, and generated mod files are
+/// rebuilt from `ummp-mod.toml`, so a later rollback point is not needed.
+fn apply_now(root: &Path, set: &EditSet) -> Result<(), AppError> {
+    let project = Project::new(root.to_path_buf());
+    let snap_dir = default_snapshots(root);
+    let mut store = load_store(&snap_dir)?;
+    let applied = MigrationEngine::default().apply_edit_set(
+        set,
+        &project,
+        &mut store,
+        &RunOptions {
+            dry_run: false,
+            snapshot_root: &snap_dir,
+            session_id: Uuid::new_v4(),
+        },
+    );
+    drop(store);
+    if snap_dir.exists() {
+        std::fs::remove_dir_all(&snap_dir)?;
+    }
+    applied?;
+    Ok(())
+}
+
+fn feature_err(e: FeatureError) -> AppError {
+    match e {
+        FeatureError::Io(io) => AppError::Io(io),
+        other => AppError::Input(other.to_string()),
+    }
+}
+
 fn slash(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
 }
@@ -668,26 +704,7 @@ impl AppServices {
         let set = plan_mod(&spec, &versions).map_err(input_err)?;
 
         std::fs::create_dir_all(&output)?;
-        let project = Project::new(output.clone());
-        let snap_dir = default_snapshots(&output);
-        let mut store = load_store(&snap_dir)?;
-        let session_id = Uuid::new_v4();
-        let applied = MigrationEngine::default().apply_edit_set(
-            &set,
-            &project,
-            &mut store,
-            &RunOptions {
-                dry_run: false,
-                snapshot_root: &snap_dir,
-                session_id,
-            },
-        );
-        // The engine already rolled back on failure, and a new mod has nothing to roll back to.
-        drop(store);
-        if snap_dir.exists() {
-            std::fs::remove_dir_all(&snap_dir)?;
-        }
-        applied?;
+        apply_now(&output, &set)?;
 
         let mut files: Vec<String> = set
             .edits
@@ -886,5 +903,121 @@ impl AppServices {
         };
         store.restore(id, &project.root)?;
         Ok(id)
+    }
+}
+
+/// One change to a mod's feature list (Phase 15.B).
+#[derive(Debug, Clone)]
+pub enum FeatureChange {
+    Add(Feature),
+    /// Merge properties into an existing feature. The ID cannot change: remove and add instead.
+    Set {
+        kind: FeatureKind,
+        id: String,
+        props: BTreeMap<String, toml::Value>,
+    },
+    Remove {
+        kind: FeatureKind,
+        id: String,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct FeatureRequest {
+    pub project: PathBuf,
+    pub change: FeatureChange,
+    /// Overwrite or delete generated files that were edited by hand.
+    pub force: bool,
+}
+
+/// The feature list of a mod, with defaults filled in, and what the last change wrote.
+#[derive(Debug, Clone, Serialize)]
+pub struct FeatureView {
+    pub project: String,
+    pub loader: String,
+    pub minecraft: String,
+    pub features: Vec<Feature>,
+    pub written: Vec<String>,
+    pub deleted: Vec<String>,
+}
+
+fn feature_view(root: &Path, m: &ModManifest, set: Option<&EditSet>) -> FeatureView {
+    let mut written: Vec<String> = set
+        .into_iter()
+        .flat_map(|s| {
+            s.edits
+                .iter()
+                .map(|e| slash(&e.path))
+                .chain(s.creates.iter().map(|c| slash(&c.path)))
+        })
+        .collect();
+    written.sort();
+    let mut deleted: Vec<String> = set
+        .into_iter()
+        .flat_map(|s| s.deletes.iter().map(|p| slash(p)))
+        .collect();
+    deleted.sort();
+    FeatureView {
+        project: slash(root),
+        loader: m.loader.to_string(),
+        minecraft: m.minecraft.clone(),
+        features: m.features.iter().map(|f| with_defaults(m, f)).collect(),
+        written,
+        deleted,
+    }
+}
+
+impl AppServices {
+    /// Lists the features of a mod made by `ummp new`; the manifest must be valid.
+    pub fn feature_list(&self, project: &Path) -> Result<FeatureView, AppError> {
+        let m = ModManifest::load(project).map_err(feature_err)?;
+        crate::feature::validate(&m).map_err(feature_err)?;
+        Ok(feature_view(project, &m, None))
+    }
+
+    /// Adds, changes or removes one feature and regenerates the mod's generated files.
+    /// Nothing is written when the manifest or the change is invalid, a dependant exists,
+    /// or a generated file was edited by hand (unless `force`).
+    pub fn feature_apply(&self, req: FeatureRequest) -> Result<FeatureView, AppError> {
+        let root = req.project.as_path();
+        let old = ModManifest::load(root).map_err(feature_err)?;
+        crate::feature::validate(&old).map_err(feature_err)?;
+        let mut new = old.clone();
+        match req.change {
+            FeatureChange::Add(f) => {
+                if new.find(f.kind, &f.id).is_some() {
+                    return Err(AppError::Input(format!(
+                        "{} already exists; use set to change it",
+                        f.label()
+                    )));
+                }
+                new.features.push(f);
+            }
+            FeatureChange::Set { kind, id, props } => {
+                let f = new
+                    .features
+                    .iter_mut()
+                    .find(|f| f.kind == kind && f.id == id)
+                    .ok_or_else(|| AppError::Input(format!("{kind} {id} does not exist")))?;
+                f.props.extend(props);
+            }
+            FeatureChange::Remove { kind, id } => {
+                if new.find(kind, &id).is_none() {
+                    return Err(AppError::Input(format!("{kind} {id} does not exist")));
+                }
+                let by = dependants(&new, kind, &id);
+                if !by.is_empty() {
+                    return Err(feature_err(FeatureError::Dependants {
+                        feature: format!("{kind} {id}"),
+                        by,
+                    }));
+                }
+                new.features.retain(|f| !(f.kind == kind && f.id == id));
+            }
+        }
+        let set = plan_regeneration(root, &old, new, req.force).map_err(feature_err)?;
+        apply_now(root, &set)?;
+        let m = ModManifest::load(root).map_err(feature_err)?;
+        Ok(feature_view(root, &m, Some(&set)))
     }
 }
