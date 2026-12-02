@@ -41,6 +41,11 @@ Claude will call `ummp_mod_templates` and `ummp_mod_guide`, then `ummp_create_mo
 - Claude's own file edits and `sh gradlew build` are normal Claude Code permissions.
 
 ## 4. Good to know
+- **Keep the client's permission prompt on for `ummp_create_mod` and `ummp_feature`.**
+  `approve` is a value the agent sends; UMMP cannot tell whether you really approved. Do not
+  "always allow" these two tools.
+- Without `--config`, `allowed_roots` defaults to your whole home folder; keep the explicit
+  config from step 3.
 - Generated files (`<Main>Content.java`, lang, models, recipes, …) belong to UMMP; ask
   Claude to put custom code in its own classes. The guide tells Claude the same.
 - The jar is in `build/libs/` after `sh gradlew build` (Windows: `gradlew.bat build`).

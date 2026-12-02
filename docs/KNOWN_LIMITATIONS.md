@@ -199,3 +199,5 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - Guides cover the five UMMP features and loader-wide rules; for other APIs the agent relies on its own knowledge and the compile errors.
 - The create preview lists files with the bundled versions; the real loader version is looked up when `approve=true`.
 - Building goes through the agent's own `sh gradlew build` or `ummp_build` (GitHub by default; local only for Low risk).
+- `approve=true` / `force=true` are sent by the agent; the human gate is the MCP client's permission prompt. An approved call re-plans, so it can differ from the preview if files changed in between.
+- The create preview reports `decided-when-created` as the version when the bundled table has no entry. `ummp_feature set` cannot unset a property (remove and add instead).

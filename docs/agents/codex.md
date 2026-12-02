@@ -47,9 +47,15 @@ Codex will call `ummp_mod_templates` and `ummp_mod_guide`, then `ummp_create_mod
 - Codex's own file edits and build commands follow your Codex approval mode.
 
 ## 4. Good to know
+- **Keep the client's permission prompt on for `ummp_create_mod` and `ummp_feature`.**
+  `approve` is a value the agent sends; UMMP cannot tell whether you really approved. Do not
+  "always allow" these two tools.
+- Without `--config`, `allowed_roots` defaults to your whole home folder; keep the explicit
+  config from step 3.
 - Generated files (`<Main>Content.java`, lang, models, recipes, …) belong to UMMP; custom
   code goes in other classes. The guide tells Codex the same.
 - The jar is in `build/libs/` after `sh gradlew build` (Windows: `gradlew.bat build`).
 - Supported: Forge 1.20+, NeoForge 1.20.4+, Fabric 1.20+. Textures are placeholders.
+- Everything UMMP writes stays inside `allowed_roots`.
 
 Tool reference: [MCP.md](../MCP.md).
