@@ -669,3 +669,63 @@ pub fn plan_regeneration(
     }
     Ok(set)
 }
+
+/// Parses `key=value` pairs for a feature kind, typed by `properties.toml`.
+///
+/// Numbers and booleans follow their declared type, lists comma-separated (`pattern=XX,XX`), and key maps as
+/// `X=minecraft:dirt;S=minecraft:stick`. Unknown keys stay text so validation can name them.
+pub fn parse_set(
+    kind: FeatureKind,
+    pairs: &[String],
+) -> Result<BTreeMap<String, Value>, FeatureError> {
+    let specs = &props_table()[&kind];
+    let bad = |reason: String| FeatureError::Invalid {
+        feature: kind.to_string(),
+        reason,
+    };
+    let mut out = BTreeMap::new();
+    for pair in pairs {
+        let (key, raw) = pair
+            .split_once('=')
+            .filter(|(k, _)| !k.trim().is_empty())
+            .ok_or_else(|| bad(format!("'{pair}' is not key=value")))?;
+        let (key, raw) = (key.trim(), raw.trim());
+        let ty = specs.get(key).map_or("text", |s| s.ty.as_str());
+        let list = || {
+            Value::Array(
+                raw.split(',')
+                    .map(|x| Value::String(x.trim().to_string()))
+                    .filter(|v| v.as_str() != Some(""))
+                    .collect(),
+            )
+        };
+        let value = match ty {
+            "int" => Value::Integer(
+                raw.parse()
+                    .map_err(|_| bad(format!("{key}: '{raw}' is not a whole number")))?,
+            ),
+            "float" => Value::Float(
+                raw.parse()
+                    .map_err(|_| bad(format!("{key}: '{raw}' is not a number")))?,
+            ),
+            "bool" => Value::Boolean(
+                raw.parse()
+                    .map_err(|_| bad(format!("{key}: '{raw}' is not true or false")))?,
+            ),
+            "text_list" | "ref_list" => list(),
+            "ref_map" => {
+                let mut t = toml::map::Map::new();
+                for entry in raw.split(';').map(str::trim).filter(|e| !e.is_empty()) {
+                    let (k, r) = entry
+                        .split_once('=')
+                        .ok_or_else(|| bad(format!("{key}: '{entry}' is not CHAR=item")))?;
+                    t.insert(k.trim().to_string(), Value::String(r.trim().to_string()));
+                }
+                Value::Table(t)
+            }
+            _ => Value::String(raw.to_string()),
+        };
+        out.insert(key.to_string(), value);
+    }
+    Ok(out)
+}
