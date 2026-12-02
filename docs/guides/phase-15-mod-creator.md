@@ -105,7 +105,7 @@ Each milestone is one PR with tests that can fail (README §4).
 - Tests: fake provider returning edits; invalid edit refused; nothing written without
   the user's approval.
 
-### 15.G — Version coverage
+### 15.G — Version coverage (down to 1.12.x; 1.11.x and older out of scope)
 - Grow the version set toward every version the three loaders support. Add a CI matrix
   that generates and compiles one sample mod per loader × version group (nightly or
   manual, not on every PR).

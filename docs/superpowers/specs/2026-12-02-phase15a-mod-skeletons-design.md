@@ -19,7 +19,7 @@ skeletons, so the skeleton is the base every later milestone builds on.
 
 ## Non-goals (15.A)
 - Features (15.B), JDK manager (15.C), building (15.D), UI (15.E), AI (15.F), old eras
-  (15.G), MCP tools (15.H), textures/models (15.I).
+  (15.G, down to 1.12.x), MCP tools (15.H), textures/models (15.I).
 - Downloading Minecraft or running Gradle.
 
 ## Anti-goals
@@ -35,12 +35,13 @@ skeletons, so the skeleton is the base every later milestone builds on.
   its own license terms. Rejected by the user.
 - C. Generate files from Rust code. Rejected in the guide (templates must be data).
 
-## Scope of the first PR
-Modern era of each loader (proposed by Claude; the user may change it at review):
-- Forge 1.20.x (1.20.1 as the reference), Java 17.
-- NeoForge 1.21.x (1.21.1 reference), Java 21.
-- Fabric 1.20.5+ including 26.x (1.21.1 and 26.3 references), Java 21/25.
-Older eras back to 1.7 are added in 15.G with a CI build per era.
+## Scope (decided by the user, 2026-12-02)
+- **First PR:** every loader from Minecraft 1.20.x up to the newest version each of the three
+  loaders supports (Forge, NeoForge, Fabric), split into eras where the toolchain or Java
+  changes (for example 1.20.1–1.20.4 on Java 17, 1.20.5–1.21.x on Java 21, 26.x on Java 25).
+  NeoForge starts where it exists in that range.
+- **Later (15.G):** back to Minecraft 1.12.x.
+- **Never:** 1.11.x and older.
 
 ## Design
 

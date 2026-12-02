@@ -46,8 +46,9 @@ brainstorming and an ADR before any code. Step-by-step guide:
 ## Answered by the user (2026-12-02) — these replace the defaults in the guide
 - **First features:** block, item, recipe, creative tab, command. Item properties are
   editable (for example stack size, durability, rarity; exact list per loader/version).
-- **Versions:** every loader on every version it supports between Minecraft 1.7 and 26.3
-  (Forge from 1.7, Fabric from 1.14, NeoForge from 1.20.1).
+- **Versions:** every loader on every version it supports from Minecraft 1.12.x to the newest.
+  First 1.20.x → newest, then back to 1.12.x. 1.11.x and older are out of scope
+  (user, 2026-12-02; replaces the earlier 1.7 lower bound).
 - **JDK:** UMMP does not download JDKs. It shows the official download link, or the name and
   version to install, and the user installs it. The installer step and the Settings JDK
   manager therefore guide the user, detect installed JDKs, let the user add a JDK path, and
