@@ -44,7 +44,8 @@ jobs:
             java: 21
           - era: neoforge-26
             loader: neoforge
-            mc: "26.1"
+            # NeoForge has no stable build for 26.1 itself.
+            mc: "26.1.2"
             java: 25
           - era: fabric-1.20
             loader: fabric
