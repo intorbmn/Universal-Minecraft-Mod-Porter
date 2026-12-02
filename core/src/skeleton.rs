@@ -104,12 +104,30 @@ pub struct SkeletonFile {
 
 static FILES: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/skeleton_files.rs"));
 
-/// The files of `era`'s skeleton. `.jar` files and non-UTF-8 files are binary.
+/// Skeleton directory whose files every era shares (Gradle wrapper and scripts).
+const COMMON: &str = "common";
+
+/// Every placeholder a skeleton may use; anything else is an error when rendering.
+pub const PLACEHOLDERS: &[&str] = &[
+    "mod_id",
+    "mod_name",
+    "package",
+    "package_path",
+    "main_class",
+    "minecraft_version",
+    "loader_version",
+    "api_version",
+    "gradle_version",
+    "java_version",
+    "plugin_version",
+];
+
+/// The files of `era`'s skeleton plus the shared ones. `.jar` and non-UTF-8 files are binary.
 #[must_use]
 pub fn skeleton_files(era: &Era) -> Vec<SkeletonFile> {
     FILES
         .iter()
-        .filter(|(dir, _, _)| *dir == era.skeleton)
+        .filter(|(dir, _, _)| *dir == era.skeleton || *dir == COMMON)
         .map(|(_, path, bytes)| SkeletonFile {
             path,
             body: match std::str::from_utf8(bytes) {

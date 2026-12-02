@@ -1,0 +1,22 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "{{mod_id}}"
+version = "${version}"
+displayName = "{{mod_name}}"
+
+[[dependencies.{{mod_id}}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.{{mod_id}}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[{{minecraft_version}}]"
+ordering = "NONE"
+side = "BOTH"

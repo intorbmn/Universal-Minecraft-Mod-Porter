@@ -1,0 +1,12 @@
+package {{package}};
+
+import net.neoforged.fml.common.Mod;
+
+@Mod({{main_class}}.MOD_ID)
+public class {{main_class}} {
+    public static final String MOD_ID = "{{mod_id}}";
+
+    public {{main_class}}() {
+        // ummp:registrations
+    }
+}
