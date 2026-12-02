@@ -634,6 +634,16 @@ impl AppServices {
         } else {
             lookup(spec.loader, &spec.minecraft)
         };
+        let online = online.and_then(|(loader, api)| {
+            let usable = crate::create_mod::usable_version;
+            if usable(&loader) && api.as_deref().is_none_or(usable) {
+                Ok((loader, api))
+            } else {
+                Err(format!(
+                    "the source returned an unusable version {loader:?} / {api:?}"
+                ))
+            }
+        });
         let (versions, online_note) = match online {
             Ok((loader, api)) => (
                 ResolvedVersions {

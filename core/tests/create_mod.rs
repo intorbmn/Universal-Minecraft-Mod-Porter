@@ -159,3 +159,17 @@ fn fallback_reports_table_date() {
     );
     assert!(fallback_versions(ModLoader::Forge, "26.3").is_none());
 }
+
+#[test]
+fn unusable_version_strings_are_refused() {
+    let s = spec(ModLoader::Forge, "1.20.1");
+    for bad in ["", "1.0\norg.gradle.jvmargs=-Xmx1g", "47.3.0 "] {
+        assert!(
+            plan_mod(&s, &online(bad, None)).is_err(),
+            "accepted {bad:?}"
+        );
+    }
+    let f = spec(ModLoader::Fabric, "1.21.1");
+    assert!(plan_mod(&f, &online("0.16.5", Some(""))).is_err());
+    assert!(plan_mod(&f, &online("0.16.5", Some("0.102.0+1.21.1"))).is_ok());
+}

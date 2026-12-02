@@ -1455,7 +1455,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 );
                 println!("Files: {}", view.files.len());
                 println!(
-                    "Build with Java {}: gradlew build (Windows: gradlew.bat build)",
+                    "Build with Java {}: sh gradlew build (Windows: gradlew.bat build)",
                     view.java
                 );
             }

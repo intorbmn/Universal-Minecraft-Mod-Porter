@@ -1313,3 +1313,33 @@ fn port_with_recipe_applies_its_rules_and_refuses_an_invalid_recipe() {
     ));
     assert!(!d.path().join("out2").exists());
 }
+
+#[test]
+fn create_mod_falls_back_when_a_source_returns_an_unusable_version() {
+    use ummp_core::app::CreateModRequest;
+    use ummp_core::create_mod::ModSpec;
+    use ummp_core::skeleton::ModLoader;
+    let dir = tempdir().unwrap();
+    let out = dir.path().join("mod");
+    let req = CreateModRequest {
+        spec: ModSpec {
+            loader: ModLoader::NeoForge,
+            minecraft: "1.21.1".into(),
+            mod_id: "demo_widget".into(),
+            name: "Demo Widget".into(),
+            package: "com.example.demowidget".into(),
+        },
+        output: Some(out.clone()),
+        offline: false,
+    };
+    let empty = |_: ModLoader, _: &str| Ok((String::new(), None));
+    let view = services(dir.path()).create_mod(req, &empty).unwrap();
+    assert!(
+        view.version_source.starts_with("fallback"),
+        "{}",
+        view.version_source
+    );
+    assert!(!view.loader_version.is_empty());
+    let props = std::fs::read_to_string(out.join("gradle.properties")).unwrap();
+    assert!(!props.contains("version=\n"), "{props}");
+}

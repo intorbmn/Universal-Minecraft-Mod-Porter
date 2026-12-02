@@ -128,10 +128,17 @@ fn forge(s: &Sources, mc: &str) -> Result<LoaderVersions, String> {
 }
 
 /// NeoForge versions start with the Minecraft version without its leading `1.`
-/// (`1.21.1` → `21.1.`, `1.21` → `21.0.`); from 26.x they start with the Minecraft version.
+/// (`1.21.1` → `21.1.`, `1.21` → `21.0.`); from 26.x they start with the full three-part
+/// Minecraft version (`26.1` → `26.1.0.`), so 26.1 never picks a 26.1.1 build.
 fn neoforge_prefix(mc: &str) -> String {
     mc.strip_prefix("1.").map_or_else(
-        || format!("{mc}."),
+        || {
+            if mc.matches('.').count() == 1 {
+                format!("{mc}.0.")
+            } else {
+                format!("{mc}.")
+            }
+        },
         |rest| {
             let mut parts = rest.splitn(2, '.');
             let major = parts.next().unwrap_or_default();
@@ -262,7 +269,8 @@ mod tests {
         assert_eq!(neoforge_prefix("1.21.1"), "21.1.");
         assert_eq!(neoforge_prefix("1.21"), "21.0.");
         assert_eq!(neoforge_prefix("1.20.4"), "20.4.");
-        assert_eq!(neoforge_prefix("26.1"), "26.1.");
+        assert_eq!(neoforge_prefix("26.1"), "26.1.0.");
+        assert_eq!(neoforge_prefix("26.1.1"), "26.1.1.");
     }
 
     #[test]

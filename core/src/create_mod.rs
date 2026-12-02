@@ -201,8 +201,27 @@ pub fn default_mod_root() -> PathBuf {
 }
 
 /// Plans every file of the project. Pure: nothing is written.
+/// True for a plain version token that is safe to write into Gradle files.
+///
+/// Rejects spaces, newlines and `=` from a changed or hostile source.
+#[must_use]
+pub fn usable_version(v: &str) -> bool {
+    (1..=64).contains(&v.len())
+        && v.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'_' | b'-'))
+}
+
 pub fn plan_mod(spec: &ModSpec, versions: &ResolvedVersions) -> Result<EditSet, CreateError> {
     let era = spec.validate()?;
+    if !usable_version(&versions.loader)
+        || versions.api.as_deref().is_some_and(|a| !usable_version(a))
+    {
+        return Err(CreateError::NoVersions {
+            loader: spec.loader,
+            minecraft: spec.minecraft.clone(),
+            what: "usable loader version",
+        });
+    }
     let api = match (spec.loader, &versions.api) {
         (ModLoader::Fabric, None) => {
             return Err(CreateError::NoVersions {

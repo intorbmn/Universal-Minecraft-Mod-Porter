@@ -53,6 +53,9 @@ fn new_offline_creates_project() {
     assert!(jar.starts_with(b"PK"));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("bundled versions"), "{stderr}");
+    // gradlew has no executable bit, so the printed command must work as written.
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("sh gradlew build"), "{stdout}");
 }
 
 #[test]
