@@ -10,7 +10,7 @@ pub mod report;
 
 use logs::{CrashInfo, LogError};
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -57,6 +57,8 @@ pub struct BuildRequest {
     pub stages: Vec<Stage>,
     /// Required Java major version; `None` uses whatever Java the build tool finds.
     pub java: Option<u32>,
+    /// The JDK to build with, chosen by the JDK manager (Phase 15.C). `None` = look for one.
+    pub java_home: Option<PathBuf>,
     /// Limit for each stage.
     pub timeout: Duration,
 }
@@ -86,4 +88,27 @@ pub trait BuildBackend {
     /// Setup failures (copying the project, talking to GitHub); build failures are
     /// reported in the outcome instead.
     fn run(&self, req: &BuildRequest) -> Result<BuildOutcome, BuildError>;
+}
+
+/// The mod jars a Gradle build left in `build/libs` (not `-sources` or `-javadoc` jars).
+#[must_use]
+pub fn built_jars(project: &Path) -> Vec<PathBuf> {
+    let mut jars: Vec<PathBuf> = std::fs::read_dir(project.join("build").join("libs"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default();
+            p.is_file()
+                && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar"))
+                && !name.ends_with("-sources.jar")
+                && !name.ends_with("-javadoc.jar")
+        })
+        .collect();
+    jars.sort();
+    jars
 }

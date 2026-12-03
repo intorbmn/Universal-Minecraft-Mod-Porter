@@ -71,6 +71,7 @@ fn request() -> BuildRequest {
         mod_name: "build-demo".into(),
         stages: ALL.to_vec(),
         java: Some(21),
+        java_home: None,
         timeout: Duration::from_mins(30),
     }
 }

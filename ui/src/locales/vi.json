@@ -192,5 +192,8 @@
   "jdk.source.java_home": "JAVA_HOME",
   "jdk.source.path": "PATH",
   "jdk.source.standard": "Tìm thấy",
-  "jdk.source.added": "Bạn thêm"
+  "jdk.source.added": "Bạn thêm",
+  "build.firstBuild": "Lần build đầu tiên tải Minecraft và thư viện của loader, nên cần Internet và có thể mất vài phút.",
+  "build.openJava": "Mở cài đặt Java",
+  "build.jars": "File mod (.jar)"
 }
