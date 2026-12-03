@@ -86,6 +86,21 @@ pub struct Cli {
 }
 
 #[derive(Subcommand)]
+pub enum JdkCmd {
+    /// List detected and added JDKs and which Java versions are still missing.
+    List,
+    /// Add a JDK folder (the one that contains bin and release).
+    Add { path: PathBuf },
+    /// Remove a JDK from UMMP's list (files are never deleted).
+    Remove { path: PathBuf },
+    /// Show the JDK UMMP would use for a Minecraft version.
+    Which {
+        #[arg(long = "mc")]
+        minecraft: String,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum FeatureCmd {
     /// List the mod's features with every property, defaults filled in.
     List {
@@ -448,6 +463,12 @@ pub enum Commands {
     Feature {
         #[command(subcommand)]
         cmd: FeatureCmd,
+    },
+    /// Find JDKs for building mods. UMMP never downloads or deletes a JDK; for a missing
+    /// Java version it shows the official download link.
+    Jdk {
+        #[command(subcommand)]
+        cmd: JdkCmd,
     },
     /// Create a new, empty mod project from a skeleton (Forge, NeoForge, Fabric; Minecraft
     /// 1.20 and newer). `--list` shows the supported loader and version ranges.

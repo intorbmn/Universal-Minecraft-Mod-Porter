@@ -106,7 +106,8 @@ pub struct DetectEnv {
 }
 
 impl DetectEnv {
-    /// `JAVA_HOME`, `PATH` and the standard install folders of this OS.
+    /// `JAVA_HOME`, `PATH` and the standard install folders of this OS. `UMMP_JDK_ROOTS` (a
+    /// path list) replaces the standard folders, for unusual install locations.
     #[must_use]
     pub fn system() -> Self {
         let home = std::env::var_os("HOME")
@@ -136,6 +137,9 @@ impl DetectEnv {
         }
         if let Some(h) = home {
             roots.push(h.join(".jdks"));
+        }
+        if let Some(custom) = std::env::var_os("UMMP_JDK_ROOTS") {
+            roots = std::env::split_paths(&custom).collect();
         }
         Self {
             java_home: std::env::var_os("JAVA_HOME").map(PathBuf::from),
