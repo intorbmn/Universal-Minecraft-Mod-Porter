@@ -41,7 +41,8 @@ Codex will call `ummp_mod_templates` and `ummp_mod_guide`, then `ummp_create_mod
 
 ## 3. What you approve
 - **Creating the mod** and **each feature change**: Codex shows the file list from the
-  preview; approve it and Codex calls the tool again with `approve=true`.
+  preview; approve it and Codex calls the tool again with `approve=true` and the preview's
+  `plan_token`. If anything changed in between, UMMP refuses and Codex must preview again.
 - **`force=true`**: only when you want UMMP to replace a generated file that was edited by
   hand.
 - Codex's own file edits and build commands follow your Codex approval mode.

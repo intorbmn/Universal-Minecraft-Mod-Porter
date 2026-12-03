@@ -30,7 +30,9 @@ right APIs for each loader and Minecraft version.
 ## Consequences
 - `approve` and `force` are parameters the agent sets, as for `ummp_port` (Phase 12): the
   human gate is the client's per-tool permission prompt, and the docs tell users not to
-  auto-allow the writing tools. Binding an approval to its preview (a plan token) is deferred.
+  auto-allow the writing tools. An approved call must send back the preview's `plan_token`
+  (a hash of the planned writes; for create: output, spec and file list) and is refused when
+  the plan changed, so what is applied is what the human saw.
 - A new era or dialect is documented for agents automatically; only loader-wide rules need
   hand edits.
 - Client setup is documented in `docs/agents/claude-code.md` and `docs/agents/codex.md`;

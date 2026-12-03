@@ -1416,6 +1416,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                     kind,
                     id,
                     set,
+                    unset,
                     project,
                     force,
                 } => {
@@ -1423,7 +1424,12 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                     let props = props(kind, &set)?;
                     services.feature_apply(FeatureRequest {
                         project,
-                        change: FeatureChange::Set { kind, id, props },
+                        change: FeatureChange::Set {
+                            kind,
+                            id,
+                            props,
+                            unset,
+                        },
                         force,
                         dry_run: false,
                     })
@@ -1525,7 +1531,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 println!("Created mod: {}", view.output);
                 println!(
                     "Loader {} ({}){}",
-                    view.loader_version,
+                    view.loader_version.as_deref().unwrap_or("?"),
                     view.version_source,
                     view.api_version
                         .as_deref()

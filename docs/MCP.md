@@ -39,9 +39,9 @@ When omitted, the allowed root defaults to the current user's home directory. Ev
 | `ummp_rollback(project, checkpoint?, confirm)` | Restores a checkpoint only with `confirm=true` |
 | `ummp_mod_templates()` | Read-only: loaders and Minecraft versions for new mods (with Java), feature eras, every feature property |
 | `ummp_mod_guide(loader, minecraft)` | Read-only Markdown guide for coding agents, with example code generated for that exact version |
-| `ummp_create_mod(loader, minecraft, mod_id, name, package, output, offline?, approve)` | `approve=false` previews the files; `approve=true` creates the mod in a new or empty folder |
+| `ummp_create_mod(loader, minecraft, mod_id, name, package, output, offline?, approve, plan_token?)` | `approve=false` previews the files and returns a `plan_token`; `approve=true` with that token creates the mod in a new or empty folder |
 | `ummp_features(project)` | Read-only feature list of a mod made by UMMP |
-| `ummp_feature(project, action, kind, id, props?, force?, approve)` | `action` add/set/remove; `approve=false` previews written and deleted files; `approve=true` applies |
+| `ummp_feature(project, action, kind, id, props?, force?, approve, plan_token?)` | `action` add/set/remove (in `set`, `null` resets a property to its default); `approve=false` previews written and deleted files and returns a `plan_token`; `approve=true` with that token applies, and is refused if the plan changed |
 
 Long-running operations return a job UUID. Poll with `ummp_job`; read the report resource for the Markdown summary.
 

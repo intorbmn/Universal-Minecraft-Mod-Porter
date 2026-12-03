@@ -226,3 +226,31 @@ fn control_characters_never_become_unicode_escapes() {
     );
     assert_eq!(s, "\"a\\rb\\tc\\000d\\037e\\u2028\"");
 }
+
+#[test]
+fn windows_generated_keys_are_normalised_on_load() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = format!("{HEAD}\n[generated]\n'src\\main\\java\\A.java' = \"00\"\n");
+    std::fs::write(dir.path().join("ummp-mod.toml"), text).unwrap();
+    let m = ModManifest::load(dir.path()).unwrap();
+    assert_eq!(
+        m.generated.keys().collect::<Vec<_>>(),
+        ["src/main/java/A.java"]
+    );
+}
+
+#[test]
+fn wrong_type_messages_name_the_type() {
+    let m = manifest(
+        "1.21.1",
+        "[[feature]]\nkind = \"item\"\nid = \"ruby\"\n[feature.props]\ncolor = 5\n",
+    );
+    let e = err(&m);
+    assert!(e.contains("color") && e.contains("integer"), "{e}");
+    let m = manifest(
+        "1.21.1",
+        "[[feature]]\nkind = \"item\"\nid = \"ruby\"\n[feature.props]\nrarity = true\n",
+    );
+    let e = err(&m);
+    assert!(e.contains("rarity") && e.contains("boolean"), "{e}");
+}

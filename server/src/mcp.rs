@@ -160,6 +160,10 @@ struct CreateModArgs {
     /// Use the bundled version table instead of the official online sources.
     #[serde(default)]
     offline: bool,
+    /// The plan_token from the approve=false preview. Required with approve=true; the call is
+    /// refused if the plan changed since the preview.
+    #[serde(default)]
+    plan_token: Option<String>,
     /// Must be true to write. False returns a preview of the files.
     #[serde(default)]
     approve: bool,
@@ -187,6 +191,10 @@ struct FeatureArgs {
     /// Replace generated files that were edited by hand.
     #[serde(default)]
     force: bool,
+    /// The plan_token from the approve=false preview. Required with approve=true; the call is
+    /// refused if the plan changed since the preview.
+    #[serde(default)]
+    plan_token: Option<String>,
     /// Must be true to write. False returns the files that would be written or deleted.
     #[serde(default)]
     approve: bool,
@@ -491,14 +499,28 @@ impl McpServer {
         let lookup = |l: ModLoader, mc: &str| {
             ummp_ai_providers::lookup(&l.to_string(), mc).map(|v| (v.loader, v.api))
         };
-        result(request.and_then(|r| self.services.create_mod(r, &lookup)).map(|view| {
+        let token = args.plan_token;
+        let checked = request.and_then(|r| {
+            if approve {
+                let preview = self.services.create_mod(
+                    CreateModRequest {
+                        dry_run: true,
+                        ..r.clone()
+                    },
+                    &lookup,
+                )?;
+                check_plan_token(token.as_deref(), &preview.plan_token, "ummp_create_mod")?;
+            }
+            Ok(r)
+        });
+        result(checked.and_then(|r| self.services.create_mod(r, &lookup)).map(|view| {
             if approve {
                 serde_json::json!({ "approved": true, "created": view })
             } else {
                 serde_json::json!({
                     "approved": false,
                     "preview": view,
-                    "next_step": "Show the human what will be created, then call ummp_create_mod again with approve=true."
+                    "next_step": "Show the human what will be created, then call ummp_create_mod again with approve=true and this plan_token."
                 })
             }
         }))
@@ -528,8 +550,22 @@ impl McpServer {
         let approve = args.approve;
         let request = self.path(&args.project).and_then(|project| {
             let kind = args.kind.parse::<FeatureKind>().map_err(AppError::Input)?;
+            // In `set`, a null value unsets the property (it falls back to its default).
+            let mut unset = Vec::new();
             let props = match &args.props {
                 None | Some(serde_json::Value::Null) => std::collections::BTreeMap::default(),
+                Some(serde_json::Value::Object(o)) if args.action == "set" => {
+                    let mut kept = serde_json::Map::new();
+                    for (k, v) in o {
+                        if v.is_null() {
+                            unset.push(k.clone());
+                        } else {
+                            kept.insert(k.clone(), v.clone());
+                        }
+                    }
+                    props_from_json(kind, &serde_json::Value::Object(kept))
+                        .map_err(|e| AppError::Input(e.to_string()))?
+                }
                 Some(v) => props_from_json(kind, v).map_err(|e| AppError::Input(e.to_string()))?,
             };
             let change = match args.action.as_str() {
@@ -542,6 +578,7 @@ impl McpServer {
                     kind,
                     id: args.id,
                     props,
+                    unset,
                 },
                 "remove" => FeatureChange::Remove { kind, id: args.id },
                 other => {
@@ -557,17 +594,42 @@ impl McpServer {
                 dry_run: !approve,
             })
         });
-        result(request.and_then(|r| self.services.feature_apply(r)).map(|view| {
+        let token = args.plan_token;
+        let checked = request.and_then(|r| {
+            if approve {
+                let preview = self.services.feature_apply(FeatureRequest {
+                    dry_run: true,
+                    ..r.clone()
+                })?;
+                check_plan_token(token.as_deref(), &preview.plan_token, "ummp_feature")?;
+            }
+            Ok(r)
+        });
+        result(checked.and_then(|r| self.services.feature_apply(r)).map(|view| {
             if approve {
                 serde_json::json!({ "approved": true, "result": view })
             } else {
                 serde_json::json!({
                     "approved": false,
                     "preview": view,
-                    "next_step": "Show the human the files that change, then call ummp_feature again with approve=true."
+                    "next_step": "Show the human the files that change, then call ummp_feature again with approve=true and this plan_token."
                 })
             }
         }))
+    }
+}
+
+/// An approved write must carry the token of the preview the human saw, and the plan must
+/// not have changed since.
+fn check_plan_token(given: Option<&str>, current: &str, tool: &str) -> Result<(), AppError> {
+    match given {
+        None => Err(AppError::Input(format!(
+            "approve=true needs the plan_token from a {tool} call with approve=false; preview first and show it to the human"
+        ))),
+        Some(t) if t == current => Ok(()),
+        Some(_) => Err(AppError::Input(format!(
+            "the plan changed since the preview; call {tool} with approve=false again and show the new plan"
+        ))),
     }
 }
 

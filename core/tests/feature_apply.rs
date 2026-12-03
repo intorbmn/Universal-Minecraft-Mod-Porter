@@ -180,6 +180,7 @@ fn missing_generated_file_recreated() {
             kind: FeatureKind::Item,
             id: "demo_gem".into(),
             props: toml::from_str("rarity = \"rare\"").unwrap(),
+            unset: Vec::new(),
         },
         force: false,
         dry_run: false,
@@ -225,6 +226,7 @@ fn set_cannot_change_id_and_unknown_feature_fails() {
                 kind: FeatureKind::Item,
                 id: id.into(),
                 props: toml::from_str(props).unwrap(),
+                unset: Vec::new(),
             },
             force: false,
             dry_run: false,
@@ -375,6 +377,9 @@ fn create_preview_writes_nothing() {
         view.files
     );
     assert_eq!(view.java, 25);
+    // Forge 26.1 has no bundled version: the preview says it is unknown, not a fake value.
+    assert_eq!(view.loader_version, None);
+    assert_eq!(view.plan_token.len(), 64);
 }
 
 #[test]
@@ -407,4 +412,65 @@ fn props_from_json_types_and_errors() {
         .to_string();
     assert!(e.contains("rarity"), "{e}");
     assert!(props_from_json(FeatureKind::Item, &serde_json::json!(["not", "an object"])).is_err());
+}
+
+#[test]
+fn set_can_unset_a_property() {
+    let dir = tempfile::tempdir().unwrap();
+    let (s, root) = new_mod(dir.path());
+    add(
+        &s,
+        &root,
+        feature(FeatureKind::Item, "demo_gem", "rarity = \"epic\""),
+        false,
+    )
+    .unwrap();
+    s.feature_apply(FeatureRequest {
+        project: root.clone(),
+        change: FeatureChange::Set {
+            kind: FeatureKind::Item,
+            id: "demo_gem".into(),
+            props: BTreeMap::new(),
+            unset: vec!["rarity".into()],
+        },
+        force: false,
+        dry_run: false,
+    })
+    .unwrap();
+    let view = s.feature_list(&root).unwrap();
+    assert_eq!(
+        view.features[0].props["rarity"].as_str(),
+        Some("common"),
+        "back to the default"
+    );
+    assert!(!std::fs::read_to_string(root.join("ummp-mod.toml"))
+        .unwrap()
+        .contains("epic"));
+}
+
+#[test]
+fn plan_token_is_stable_and_changes_with_the_plan() {
+    let dir = tempfile::tempdir().unwrap();
+    let (s, root) = new_mod(dir.path());
+    let preview = |s: &AppServices| {
+        s.feature_apply(FeatureRequest {
+            project: root.clone(),
+            change: FeatureChange::Add(feature(FeatureKind::Item, "demo_gem", "")),
+            force: false,
+            dry_run: true,
+        })
+        .unwrap()
+        .plan_token
+    };
+    let a = preview(&s);
+    assert_eq!(a.len(), 64);
+    assert_eq!(a, preview(&s), "same state, same plan");
+    add(
+        &s,
+        &root,
+        feature(FeatureKind::Block, "demo_block", ""),
+        false,
+    )
+    .unwrap();
+    assert_ne!(a, preview(&s), "different state, different plan");
 }

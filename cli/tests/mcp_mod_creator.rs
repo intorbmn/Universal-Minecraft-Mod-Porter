@@ -160,18 +160,20 @@ fn mcp_creates_and_extends_a_mod() {
     assert!(is_error(&bad_guide));
 
     let out = root.path().join("demo_widget");
-    let create = |approve: bool, output: &Path| {
+    let create = |approve: bool, output: &Path, token: &serde_json::Value| {
         serde_json::json!({
             "loader": "fabric", "minecraft": "1.21.1", "mod_id": "demo_widget", "name": "Demo Widget",
-            "package": "com.example.demowidget", "output": output, "offline": true, "approve": approve
+            "package": "com.example.demowidget", "output": output, "offline": true, "approve": approve,
+            "plan_token": token
         })
     };
+    let none = serde_json::Value::Null;
     let preview = call_tool(
         &mut child,
         &mut stdout,
         6,
         "ummp_create_mod",
-        &create(false, &out),
+        &create(false, &out, &none),
     );
     assert_eq!(ok(&preview)["approved"], false);
     assert!(ok(&preview)["preview"]["files"]
@@ -185,7 +187,7 @@ fn mcp_creates_and_extends_a_mod() {
         &mut stdout,
         7,
         "ummp_create_mod",
-        &create(true, &outside.path().join("x")),
+        &create(true, &outside.path().join("x"), &serde_json::json!("x")),
     );
     assert!(is_error(&escape), "{escape}");
     assert!(!outside.path().join("x").exists());
@@ -194,27 +196,49 @@ fn mcp_creates_and_extends_a_mod() {
         &mut stdout,
         8,
         "ummp_create_mod",
-        &create(true, &root.path().join("../escaped")),
+        &create(
+            true,
+            &root.path().join("../escaped"),
+            &serde_json::json!("x"),
+        ),
     );
     assert!(is_error(&dotdot), "{dotdot}");
+    let token = ok(&preview)["preview"]["plan_token"].clone();
+    let no_token = call_tool(
+        &mut child,
+        &mut stdout,
+        30,
+        "ummp_create_mod",
+        &create(true, &out, &none),
+    );
+    assert!(
+        is_error(&no_token) && !out.exists(),
+        "approve without a preview token: {no_token}"
+    );
     let created = call_tool(
         &mut child,
         &mut stdout,
         9,
         "ummp_create_mod",
-        &create(true, &out),
+        &create(true, &out, &token),
     );
     assert_eq!(ok(&created)["approved"], true);
     assert!(out.join("ummp-mod.toml").is_file());
 
-    let feature = |approve: bool| {
+    let feature = |approve: bool, token: &serde_json::Value| {
         serde_json::json!({
             "project": out, "action": "add", "kind": "item", "id": "demo_gem",
-            "props": {"rarity": "epic", "stack_size": 16}, "approve": approve
+            "props": {"rarity": "epic", "stack_size": 16}, "approve": approve, "plan_token": token
         })
     };
     let texture = out.join("src/main/resources/assets/demo_widget/textures/item/demo_gem.png");
-    let fp = call_tool(&mut child, &mut stdout, 10, "ummp_feature", &feature(false));
+    let fp = call_tool(
+        &mut child,
+        &mut stdout,
+        10,
+        "ummp_feature",
+        &feature(false, &none),
+    );
     assert_eq!(ok(&fp)["approved"], false);
     assert!(ok(&fp)["preview"]["written"]
         .as_array()
@@ -222,7 +246,34 @@ fn mcp_creates_and_extends_a_mod() {
         .iter()
         .any(|p| p.as_str().unwrap().ends_with("demo_gem.png")));
     assert!(!texture.exists(), "preview wrote files");
-    let fa = call_tool(&mut child, &mut stdout, 11, "ummp_feature", &feature(true));
+    let ftoken = ok(&fp)["preview"]["plan_token"].clone();
+    // The plan changes (a hand edit to the manifest's mod name) between preview and approval.
+    let manifest = out.join("ummp-mod.toml");
+    let original = std::fs::read_to_string(&manifest).unwrap();
+    std::fs::write(
+        &manifest,
+        original.replace("name = \"Demo Widget\"", "name = \"Demo Widget 2\""),
+    )
+    .unwrap();
+    let stale = call_tool(
+        &mut child,
+        &mut stdout,
+        31,
+        "ummp_feature",
+        &feature(true, &ftoken),
+    );
+    assert!(
+        is_error(&stale) && !texture.exists(),
+        "stale token accepted: {stale}"
+    );
+    std::fs::write(&manifest, original).unwrap();
+    let fa = call_tool(
+        &mut child,
+        &mut stdout,
+        11,
+        "ummp_feature",
+        &feature(true, &ftoken),
+    );
     assert_eq!(ok(&fa)["approved"], true);
     assert!(texture.is_file());
     let bad = call_tool(
@@ -232,11 +283,33 @@ fn mcp_creates_and_extends_a_mod() {
         "ummp_feature",
         &serde_json::json!({
             "project": out, "action": "add", "kind": "item", "id": "demo_x",
-            "props": {"stack_size": 500}, "approve": true
+            "props": {"stack_size": 500}, "approve": true, "plan_token": "x"
         }),
     );
     assert!(is_error(&bad), "{bad}");
 
+    // A null in `set` drops the property back to its default.
+    let unset = |approve: bool, token: &serde_json::Value| {
+        serde_json::json!({
+            "project": out, "action": "set", "kind": "item", "id": "demo_gem",
+            "props": {"rarity": null}, "approve": approve, "plan_token": token
+        })
+    };
+    let up = call_tool(
+        &mut child,
+        &mut stdout,
+        32,
+        "ummp_feature",
+        &unset(false, &none),
+    );
+    let utoken = ok(&up)["preview"]["plan_token"].clone();
+    ok(&call_tool(
+        &mut child,
+        &mut stdout,
+        33,
+        "ummp_feature",
+        &unset(true, &utoken),
+    ));
     let list = call_tool(
         &mut child,
         &mut stdout,
@@ -245,6 +318,7 @@ fn mcp_creates_and_extends_a_mod() {
         &serde_json::json!({"project": out}),
     );
     assert_eq!(ok(&list)["features"][0]["id"], "demo_gem");
+    assert_eq!(ok(&list)["features"][0]["props"]["rarity"], "common");
     let outside_list = call_tool(
         &mut child,
         &mut stdout,

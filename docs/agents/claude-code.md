@@ -35,7 +35,8 @@ Claude will call `ummp_mod_templates` and `ummp_mod_guide`, then `ummp_create_mo
 
 ## 3. What you approve
 - **Creating the mod** and **each feature change**: Claude shows the file list from the
-  preview; approve it and Claude calls the tool again with `approve=true`.
+  preview; approve it and Claude calls the tool again with `approve=true` and the preview's
+  `plan_token`. If anything changed in between, UMMP refuses and Claude must preview again.
 - **`force=true`**: only when you want UMMP to replace a generated file that was edited by
   hand. Say no unless you know the edit can be lost.
 - Claude's own file edits and `sh gradlew build` are normal Claude Code permissions.
