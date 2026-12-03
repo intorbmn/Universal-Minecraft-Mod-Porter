@@ -1,6 +1,8 @@
 // The only file that calls `invoke` (ADR 0004: the UI talks to application services only).
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  Jdk,
+  JdkListView,
   AnalysisView,
   AiKeySaved,
   AiKeyStatus,
@@ -63,4 +65,7 @@ export const api = {
     call<AiKeySaved>('ai_key_save', { provider, key, baseUrl }),
   aiKeyDelete: (provider: string) => call<void>('ai_key_delete', { provider }),
   decide: (approval: string, approve: boolean) => call<void>('decide', { approval, approve }),
+  jdkList: () => call<JdkListView>('jdk_list'),
+  jdkAdd: (path: string) => call<Jdk>('jdk_add', { path }),
+  jdkRemove: (path: string) => call<void>('jdk_remove', { path }),
 };

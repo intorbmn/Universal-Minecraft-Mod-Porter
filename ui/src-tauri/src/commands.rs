@@ -13,8 +13,10 @@ use ummp_core::app::views::{
     AnalysisView, JobView, PlanView, RiskLevel, RiskView, SessionView, TargetsView,
 };
 use ummp_core::app::{
-    AppError, AppServices, BuildJobRequest, PackRequest, PlanRequest, PortRequest, Secret, Settings,
+    AppError, AppServices, BuildJobRequest, JdkListView, PackRequest, PlanRequest, PortRequest,
+    Secret, Settings,
 };
+use ummp_core::jdk::Jdk;
 use ummp_core::modpack::plan::ModIndex;
 use uuid::Uuid;
 
@@ -135,6 +137,18 @@ pub fn open_output(svc: &AppServices, id: Uuid) -> Result<(), UiError> {
 
 pub fn settings(svc: &AppServices) -> Settings {
     svc.settings()
+}
+
+pub fn jdk_list(svc: &AppServices) -> Result<JdkListView, UiError> {
+    Ok(svc.jdk_list()?)
+}
+
+pub fn jdk_add(svc: &AppServices, path: &Path) -> Result<Jdk, UiError> {
+    Ok(svc.jdk_add(path)?)
+}
+
+pub fn jdk_remove(svc: &AppServices, path: &Path) -> Result<(), UiError> {
+    Ok(svc.jdk_remove(path)?)
 }
 
 pub fn save_settings(svc: &AppServices, value: Settings) -> Result<(), UiError> {

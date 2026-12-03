@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '../lib/api';
   import { setLang, t } from '../lib/i18n.svelte';
+  import JdkSection from '../lib/components/JdkSection.svelte';
   import type { AiKeyStatus, SettingsView, UiError } from '../lib/types';
 
   type AiProvider = 'anthropic' | 'openai';
@@ -166,6 +167,8 @@
     <button onclick={saveGithubToken} disabled={!githubToken.trim()}>{t('settings.storeSecret')}</button>
     <button onclick={deleteGithubToken} disabled={!githubSaved}>{t('settings.deleteSecret')}</button>
   </section>
+
+  <JdkSection />
 {:else}
   <p role="status">{t('settings.loading')}</p>
 {/if}
