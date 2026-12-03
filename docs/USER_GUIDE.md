@@ -189,3 +189,9 @@ the file.
 Connect UMMP's MCP server to your coding agent and ask it for a mod; it creates the project
 and features through UMMP and asks you to approve each write. Setup and example prompts:
 [Claude Code](agents/claude-code.md), [Codex](agents/codex.md).
+
+## 14. Java for building mods
+Open **Settings > Java for building mods** (or run `ummp jdk list`). UMMP shows the JDKs it
+found, which Minecraft versions each Java serves, and for a missing one the official Eclipse
+Temurin link. Install it yourself, then UMMP finds it; or add its folder. Removing a JDK there
+only removes it from UMMP's list.

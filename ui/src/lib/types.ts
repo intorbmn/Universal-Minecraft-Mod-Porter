@@ -151,6 +151,32 @@ export interface PortRequest {
   min_confidence: number;
 }
 
+export interface Jdk {
+  path: string;
+  version: string;
+  major: number;
+  vendor: string | null;
+  source: 'java_home' | 'path' | 'standard' | 'added';
+}
+
+export interface JdkHint {
+  vendor: string;
+  name: string;
+  url: string;
+}
+
+export interface JdkNeed {
+  major: number;
+  minecraft: string;
+  installed: boolean;
+  hint: JdkHint | null;
+}
+
+export interface JdkListView {
+  jdks: Jdk[];
+  needed: JdkNeed[];
+}
+
 export interface SettingsView {
   data_dir: string;
   kb_path: string | null;

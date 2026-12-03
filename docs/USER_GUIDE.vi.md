@@ -188,3 +188,9 @@ Mọi thuộc tính và giới hạn của chúng có trong [CLI.md](CLI.md). N�
 Kết nối MCP server của UMMP với trợ lý lập trình rồi nhờ nó làm mod; nó tạo project và tính
 năng qua UMMP và hỏi bạn duyệt mỗi lần ghi file. Cách cài và câu lệnh mẫu:
 [Claude Code](agents/claude-code.md), [Codex](agents/codex.md).
+
+## 14. Java để build mod
+Mở **Cài đặt > Java để build mod** (hoặc chạy `ummp jdk list`). UMMP hiện các JDK tìm thấy,
+mỗi bản Java dùng cho phiên bản Minecraft nào, và với bản còn thiếu thì đưa link tải chính
+thức Eclipse Temurin. Bạn tự cài, UMMP sẽ tự tìm thấy; hoặc thêm thư mục của nó. Bỏ một JDK ở
+đây chỉ bỏ khỏi danh sách của UMMP.

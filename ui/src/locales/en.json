@@ -178,5 +178,21 @@
   "ai.cancelChange": "Cancel",
   "ai.anthropicKey": "Anthropic API key (sk-ant-…)",
   "ai.openaiKey": "OpenAI-compatible API key",
-  "ai.baseUrl": "API base URL"
+  "ai.baseUrl": "API base URL",
+  "jdk.title": "Java for building mods",
+  "jdk.help": "Each Minecraft version needs one Java version. UMMP finds the JDKs you have; it never downloads, installs or deletes one.",
+  "jdk.none": "No JDK found yet.",
+  "jdk.serves": "Minecraft",
+  "jdk.missing": "Not installed — get",
+  "jdk.folder": "JDK folder",
+  "jdk.folderPlaceholder": "The folder that contains bin and release",
+  "jdk.add": "Add JDK",
+  "jdk.removeLabel": "Remove {path} from the list",
+  "jdk.remove": "Remove from list",
+  "jdk.removed": "Removed from UMMP's list. No files were deleted.",
+  "jdk.added": "JDK added.",
+  "jdk.source.java_home": "JAVA_HOME",
+  "jdk.source.path": "PATH",
+  "jdk.source.standard": "Found",
+  "jdk.source.added": "Added by you"
 }

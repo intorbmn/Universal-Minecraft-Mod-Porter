@@ -169,6 +169,21 @@ ummp feature list            # --json for scripts; --project DIR on every subcom
 - Removing a block or item that a recipe or a tab's explicit `items` list uses is refused until you remove those first. IDs cannot be renamed: remove and add instead.
 - Supported: Forge 1.20+, NeoForge 1.20.4+, Fabric 1.20+. Textures are generated single-colour placeholders.
 
+## Java (JDK) for building mods (Phase 15.C)
+Each Minecraft version needs one Java version: 8 for 1.12–1.16.5, 16 for 1.17, 17 for
+1.18–1.20.4, 21 for 1.20.5–1.21.x, 25 for 26.1 and newer. `ummp jdk` finds the JDKs you have
+(`JAVA_HOME`, `PATH`, standard install folders) and never downloads, installs or deletes one.
+
+```sh
+ummp jdk list                      # found JDKs, and missing versions with the download link
+ummp jdk add "C:/Tools/jdk-21"     # a folder that contains bin and release
+ummp jdk remove "C:/Tools/jdk-21"  # only removes it from UMMP's list
+ummp jdk which --mc 1.21.1         # the JDK a build of this version would use
+```
+- A folder without `release` or `bin/javac` (a JRE) is refused with the reason (exit 5).
+- UMMP keeps its list in `jdks.json` in its data folder. Removing a detected JDK hides it.
+- `UMMP_JDK_ROOTS` (a path list) replaces the standard install folders that are searched.
+
 ## Update checks
 
 Run `ummp update --check` to query the latest stable GitHub Release. UMMP prints the release tag and URL but never downloads or installs an update. The check uses the GitHub Releases API and sends no telemetry.

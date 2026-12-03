@@ -19,6 +19,7 @@ pub mod events;
 pub mod feature;
 pub mod filesystem;
 pub mod issue_report;
+pub mod jdk;
 pub mod jobs;
 pub mod knowledge;
 pub mod metadata;

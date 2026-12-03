@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.C: JDK manager — UMMP finds installed JDKs (`JAVA_HOME`, `PATH`, standard folders), lets you add or hide one, shows which Minecraft versions each Java serves and links Eclipse Temurin for missing ones. `ummp jdk list|add|remove|which`, a Java section in Settings, and an installer message on Windows (ADR 0029). UMMP never downloads or deletes a JDK.
+
+### Added
 - Phase 15.H: MCP tools `ummp_mod_templates`, `ummp_mod_guide`, `ummp_create_mod`, `ummp_features` and `ummp_feature` let Claude Code and Codex create and extend mods through UMMP (preview unless `approve=true`). Version-exact knowledge guides are generated from the CI-built templates (ADR 0028). Client guides: `docs/agents/claude-code.md`, `docs/agents/codex.md`.
 - Approved MCP writes must carry the preview's `plan_token` and are refused if the plan changed. `ummp feature set --unset KEY` (MCP: `null`) resets a property to its default.
 
