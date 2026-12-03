@@ -150,6 +150,7 @@ ummp feature add recipe demo_gem_recipe --set kind=shaped --set pattern=XX,XX \
 ummp feature add creative_tab demo_tab --set title="Demo Things"
 ummp feature add command demo_hello --set reply="Hello!" --set permission=2
 ummp feature set item demo_gem --set fire_resistant=true
+ummp feature set item demo_gem --unset rarity   # back to the default
 ummp feature remove recipe demo_gem_recipe
 ummp feature list            # --json for scripts; --project DIR on every subcommand
 ```

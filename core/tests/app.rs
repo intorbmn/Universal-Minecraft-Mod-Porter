@@ -1331,6 +1331,7 @@ fn create_mod_falls_back_when_a_source_returns_an_unusable_version() {
         },
         output: Some(out.clone()),
         offline: false,
+        dry_run: false,
     };
     let empty = |_: ModLoader, _: &str| Ok((String::new(), None));
     let view = services(dir.path()).create_mod(req, &empty).unwrap();
@@ -1339,7 +1340,10 @@ fn create_mod_falls_back_when_a_source_returns_an_unusable_version() {
         "{}",
         view.version_source
     );
-    assert!(!view.loader_version.is_empty());
+    assert!(view
+        .loader_version
+        .as_deref()
+        .is_some_and(|v| !v.is_empty()));
     let props = std::fs::read_to_string(out.join("gradle.properties")).unwrap();
     assert!(!props.contains("version=\n"), "{props}");
     // A brand-new mod has nothing to roll back to; no snapshot folder is left beside it.

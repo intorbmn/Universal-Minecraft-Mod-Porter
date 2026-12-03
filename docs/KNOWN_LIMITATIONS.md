@@ -193,3 +193,10 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - Commands reply with fixed text; arguments and logic are not generated.
 - No desktop form or MCP tools for features yet (CLI only).
 - Changing `loader` or `minecraft` in `ummp-mod.toml` by hand regenerates the feature files for the new version but leaves `build.gradle` and the loader descriptor as they were; create a new mod with `ummp new` instead.
+
+## Mod creation from Claude Code and Codex (Phase 15.H)
+- Tested over MCP stdio in CI; creating and building a mod from the real Claude Code and Codex clients is a manual check.
+- Guides cover the five UMMP features and loader-wide rules; for other APIs the agent relies on its own knowledge and the compile errors.
+- The create preview lists files with the bundled versions; the real loader version is looked up when `approve=true`.
+- Building goes through the agent's own `sh gradlew build` or `ummp_build` (GitHub by default; local only for Low risk).
+- `approve=true` / `force=true` are sent by the agent; the human gate is the MCP client's permission prompt. An approved call must carry the preview's `plan_token` and is refused if the plan changed, but an agent can still preview and approve without asking.

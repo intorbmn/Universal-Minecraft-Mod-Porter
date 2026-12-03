@@ -23,8 +23,11 @@ use std::{
 };
 use ummp_core::app::{
     views::{JobView, RiskLevel},
-    AppError, AppServices, BuildJobRequest, PlanRequest, PortRequest,
+    AppError, AppServices, BuildJobRequest, CreateModRequest, FeatureChange, FeatureRequest,
+    PlanRequest, PortRequest,
 };
+use ummp_core::create_mod::ModSpec;
+use ummp_core::skeleton::ModLoader;
 use uuid::Uuid;
 
 /// Runs the MCP server over stdin/stdout. Stdout is reserved for protocol frames.
@@ -130,6 +133,71 @@ struct PlanArgs {
     to: String,
     /// Target loader: fabric, forge, neoforge or quilt.
     loader: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct ModGuideArgs {
+    /// forge, neoforge or fabric.
+    loader: String,
+    /// Minecraft version, for example 1.21.1.
+    minecraft: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct CreateModArgs {
+    /// forge, neoforge or fabric.
+    loader: String,
+    /// Minecraft version, for example 1.21.1.
+    minecraft: String,
+    /// 2-64 lowercase letters, digits or '_', starting with a letter.
+    mod_id: String,
+    /// Display name.
+    name: String,
+    /// Java package, for example com.example.mymod.
+    package: String,
+    /// New, empty folder inside allowed_roots.
+    output: PathBuf,
+    /// Use the bundled version table instead of the official online sources.
+    #[serde(default)]
+    offline: bool,
+    /// The plan_token from the approve=false preview. Required with approve=true; the call is
+    /// refused if the plan changed since the preview.
+    #[serde(default)]
+    plan_token: Option<String>,
+    /// Must be true to write. False returns a preview of the files.
+    #[serde(default)]
+    approve: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct FeaturesArgs {
+    /// Mod project made by ummp_create_mod or `ummp new`, inside allowed_roots.
+    project: PathBuf,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct FeatureArgs {
+    /// Mod project made by ummp_create_mod or `ummp new`, inside allowed_roots.
+    project: PathBuf,
+    /// add, set or remove.
+    action: String,
+    /// block, item, recipe, creative_tab or command.
+    kind: String,
+    /// Feature ID: lowercase letters, digits and '_'.
+    id: String,
+    /// Properties as a JSON object, for example {"stack_size": 16}. See ummp_mod_templates.
+    #[serde(default)]
+    props: Option<serde_json::Value>,
+    /// Replace generated files that were edited by hand.
+    #[serde(default)]
+    force: bool,
+    /// The plan_token from the approve=false preview. Required with approve=true; the call is
+    /// refused if the plan changed since the preview.
+    #[serde(default)]
+    plan_token: Option<String>,
+    /// Must be true to write. False returns the files that would be written or deleted.
+    #[serde(default)]
+    approve: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -380,6 +448,189 @@ impl McpServer {
                 .map(|id| serde_json::json!({ "restored": true, "checkpoint": id }))
         }))
     }
+    #[tool(
+        description = "List what UMMP can create: loaders and Minecraft versions (with the Java version) for new mods, feature eras, and every feature property (type, bounds, default). Read-only."
+    )]
+    fn ummp_mod_templates(&self) -> Result<CallToolResult, ErrorData> {
+        result(Ok::<_, AppError>(self.services.mod_templates()))
+    }
+
+    #[tool(
+        description = "Read the knowledge guide for a loader and Minecraft version: workflow, files UMMP owns, registration APIs, pitfalls, and example code generated for that exact version. Read it before writing mod code. Read-only."
+    )]
+    #[allow(clippy::unused_self)] // rmcp tool methods take &self
+    fn ummp_mod_guide(
+        &self,
+        Parameters(ModGuideArgs { loader, minecraft }): Parameters<ModGuideArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let guide = loader
+            .parse::<ModLoader>()
+            .map_err(AppError::Input)
+            .and_then(|l| {
+                ummp_core::feature::guide::mod_guide(l, &minecraft)
+                    .map_err(|e| AppError::Input(e.to_string()))
+            });
+        result(guide.map(|g| serde_json::json!({ "guide": g })))
+    }
+
+    #[tool(
+        description = "Create a new, buildable Forge/NeoForge/Fabric mod from a UMMP skeleton. With approve=false (default) returns the files it would create and writes nothing. Set approve=true only after the human explicitly approves. output must be a new or empty folder inside allowed_roots."
+    )]
+    fn ummp_create_mod(
+        &self,
+        Parameters(args): Parameters<CreateModArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let approve = args.approve;
+        let request = self.path(&args.output).and_then(|output| {
+            let loader = args.loader.parse::<ModLoader>().map_err(AppError::Input)?;
+            Ok(CreateModRequest {
+                spec: ModSpec {
+                    loader,
+                    minecraft: args.minecraft,
+                    mod_id: args.mod_id,
+                    name: args.name,
+                    package: args.package,
+                },
+                output: Some(output),
+                offline: args.offline,
+                dry_run: !approve,
+            })
+        });
+        let lookup = |l: ModLoader, mc: &str| {
+            ummp_ai_providers::lookup(&l.to_string(), mc).map(|v| (v.loader, v.api))
+        };
+        let token = args.plan_token;
+        let checked = request.and_then(|r| {
+            if approve {
+                let preview = self.services.create_mod(
+                    CreateModRequest {
+                        dry_run: true,
+                        ..r.clone()
+                    },
+                    &lookup,
+                )?;
+                check_plan_token(token.as_deref(), &preview.plan_token, "ummp_create_mod")?;
+            }
+            Ok(r)
+        });
+        result(checked.and_then(|r| self.services.create_mod(r, &lookup)).map(|view| {
+            if approve {
+                serde_json::json!({ "approved": true, "created": view })
+            } else {
+                serde_json::json!({
+                    "approved": false,
+                    "preview": view,
+                    "next_step": "Show the human what will be created, then call ummp_create_mod again with approve=true and this plan_token."
+                })
+            }
+        }))
+    }
+
+    #[tool(
+        description = "List the features of a mod made by UMMP (from ummp-mod.toml), with every property including defaults. Read-only."
+    )]
+    fn ummp_features(
+        &self,
+        Parameters(FeaturesArgs { project }): Parameters<FeaturesArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        result(
+            self.path(&project)
+                .and_then(|p| self.services.feature_list(&p)),
+        )
+    }
+
+    #[tool(
+        description = "Add, set or remove a feature (block, item, recipe, creative_tab, command) of a mod made by UMMP; generated files are rebuilt. With approve=false (default) returns the files that would be written or deleted. Set approve=true only after the human approves. Generated files edited by hand are refused unless force=true."
+    )]
+    fn ummp_feature(
+        &self,
+        Parameters(args): Parameters<FeatureArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        use ummp_core::feature::{props_from_json, Feature, FeatureKind};
+        let approve = args.approve;
+        let request = self.path(&args.project).and_then(|project| {
+            let kind = args.kind.parse::<FeatureKind>().map_err(AppError::Input)?;
+            // In `set`, a null value unsets the property (it falls back to its default).
+            let mut unset = Vec::new();
+            let props = match &args.props {
+                None | Some(serde_json::Value::Null) => std::collections::BTreeMap::default(),
+                Some(serde_json::Value::Object(o)) if args.action == "set" => {
+                    let mut kept = serde_json::Map::new();
+                    for (k, v) in o {
+                        if v.is_null() {
+                            unset.push(k.clone());
+                        } else {
+                            kept.insert(k.clone(), v.clone());
+                        }
+                    }
+                    props_from_json(kind, &serde_json::Value::Object(kept))
+                        .map_err(|e| AppError::Input(e.to_string()))?
+                }
+                Some(v) => props_from_json(kind, v).map_err(|e| AppError::Input(e.to_string()))?,
+            };
+            let change = match args.action.as_str() {
+                "add" => FeatureChange::Add(Feature {
+                    kind,
+                    id: args.id,
+                    props,
+                }),
+                "set" => FeatureChange::Set {
+                    kind,
+                    id: args.id,
+                    props,
+                    unset,
+                },
+                "remove" => FeatureChange::Remove { kind, id: args.id },
+                other => {
+                    return Err(AppError::Input(format!(
+                        "action '{other}' must be add, set or remove"
+                    )))
+                }
+            };
+            Ok(FeatureRequest {
+                project,
+                change,
+                force: args.force,
+                dry_run: !approve,
+            })
+        });
+        let token = args.plan_token;
+        let checked = request.and_then(|r| {
+            if approve {
+                let preview = self.services.feature_apply(FeatureRequest {
+                    dry_run: true,
+                    ..r.clone()
+                })?;
+                check_plan_token(token.as_deref(), &preview.plan_token, "ummp_feature")?;
+            }
+            Ok(r)
+        });
+        result(checked.and_then(|r| self.services.feature_apply(r)).map(|view| {
+            if approve {
+                serde_json::json!({ "approved": true, "result": view })
+            } else {
+                serde_json::json!({
+                    "approved": false,
+                    "preview": view,
+                    "next_step": "Show the human the files that change, then call ummp_feature again with approve=true and this plan_token."
+                })
+            }
+        }))
+    }
+}
+
+/// An approved write must carry the token of the preview the human saw, and the plan must
+/// not have changed since.
+fn check_plan_token(given: Option<&str>, current: &str, tool: &str) -> Result<(), AppError> {
+    match given {
+        None => Err(AppError::Input(format!(
+            "approve=true needs the plan_token from a {tool} call with approve=false; preview first and show it to the human"
+        ))),
+        Some(t) if t == current => Ok(()),
+        Some(_) => Err(AppError::Input(format!(
+            "the plan changed since the preview; call {tool} with approve=false again and show the new plan"
+        ))),
+    }
 }
 
 #[tool_handler]
@@ -396,7 +647,7 @@ impl ServerHandler for McpServer {
             env!("CARGO_PKG_VERSION"),
         ))
         .with_instructions(
-            "UMMP local MCP server. Paths are restricted to allowed_roots. Porting requires approve=true and rollback requires confirm=true.",
+            "UMMP local MCP server. Paths are restricted to allowed_roots. Porting, creating mods and changing features require approve=true; rollback requires confirm=true. To make a mod: ummp_mod_templates, ummp_mod_guide, ummp_create_mod, then ummp_feature.",
         )
     }
 

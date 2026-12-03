@@ -110,8 +110,15 @@ pub enum FeatureCmd {
     Set {
         kind: String,
         id: String,
-        #[arg(long = "set", value_name = "KEY=VALUE", required = true)]
+        #[arg(
+            long = "set",
+            value_name = "KEY=VALUE",
+            required_unless_present = "unset"
+        )]
         set: Vec<String>,
+        /// Drop a property so it falls back to its default; repeat for more.
+        #[arg(long = "unset", value_name = "KEY")]
+        unset: Vec<String>,
         #[arg(long, default_value = ".")]
         project: PathBuf,
         #[arg(long)]
