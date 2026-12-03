@@ -210,3 +210,9 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 ## Build in the app (Phase 15.D)
 - GitHub builds do not use the local JDK list (the runner installs its own Java).
 - The jar list comes from `build/libs` of the build copy; jars written elsewhere by a custom Gradle setup are not listed.
+
+## Mod Creator screen (Phase 15.E)
+- The editor is a plain text area: no syntax highlighting, completion or Java error markers; compile errors show in the build.
+- Text files up to 1 MiB only; binary files (textures) are listed but cannot be opened. Projects with more than 5000 source files are refused.
+- Every save makes a checkpoint.
+- Features can be added and removed in the screen; changing a property of an existing feature still needs `ummp feature set` or remove and add.

@@ -195,3 +195,12 @@ Open **Settings > Java for building mods** (or run `ummp jdk list`). UMMP shows 
 found, which Minecraft versions each Java serves, and for a missing one the official Eclipse
 Temurin link. Install it yourself, then UMMP finds it; or add its folder. Removing a JDK there
 only removes it from UMMP's list.
+
+## 15. Create a mod in the app
+Click **Create mod** in the top bar. Fill in the loader, Minecraft version, mod ID, name and
+Java package, click **Preview files**, then **Create mod**. Add blocks, items, recipes,
+creative tabs or commands under **Features**. Under **Files**, pick a file to edit it and click
+**Save**; UMMP takes a checkpoint first. Files marked *generated* come from the features and
+are read-only. If a file changed on disk since you opened it, the save is refused: reopen it.
+Click **Build** to build the jar. You can also open a mod you made earlier.
+

@@ -87,7 +87,27 @@ Acceptance and evidence:
   `ui/tests/build_jdk_and_jars.test.ts`.
 - Cancel: unchanged Phase 8 job cancellation (`core/tests/app.rs`).
 
-Next: 15.E Mod Creator screen.
+### 15.E Mod Creator screen and editor — COMPLETED
+ADR 0030.
+
+Acceptance and evidence:
+- Editor services: file tree with generated files marked (build output skipped), text-only
+  open, save through `MigrationEngine` with a checkpoint, refused when the file changed since
+  it was opened, refused for generated files (pointer to features), `ummp-mod.toml` editable,
+  new files, `../` escapes refused: `core/tests/mod_editor.rs`. Mutation: hash check
+  disabled → `save_writes_through_the_engine_and_refuses_conflicts` red.
+- Tauri commands: create (preview, then create), add a feature, list/open/save files,
+  conflict as an `input` error: `ui/src-tauri/src/commands.rs::creator_flow_creates_a_mod_adds_a_feature_and_edits_a_file`
+  (real `AppServices`, offline versions).
+- Screen: preview before Create, typed feature properties, save with the opened hash,
+  conflict shown, switching away from unsaved text refused, generated files read-only:
+  `ui/tests/creator.test.ts`. Mutation: unsaved-switch guard removed → red.
+- Flow (mocked backend): new mod → add block → edit and save → Build screen:
+  `ui/e2e/creator.spec.ts`.
+- MCP feature tool still green after the shared `FeatureChange::from_json`:
+  `cli/tests/mcp_mod_creator.rs`.
+
+Next: 15.F (AI-written features) — waiting for the user's review.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

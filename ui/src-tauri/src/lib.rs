@@ -201,6 +201,85 @@ async fn jdk_remove(svc: Svc<'_>, path: PathBuf) -> Result<(), UiError> {
 }
 
 #[tauri::command]
+async fn mod_templates(svc: Svc<'_>) -> Result<ummp_core::app::ModTemplatesView, UiError> {
+    blocking(&svc, |s| Ok(commands::mod_templates(s))).await
+}
+
+#[tauri::command]
+async fn create_mod(
+    svc: Svc<'_>,
+    spec: commands::NewMod,
+) -> Result<ummp_core::app::CreateModView, UiError> {
+    blocking(&svc, move |s| commands::create_mod(s, spec)).await
+}
+
+#[tauri::command]
+async fn feature_list(
+    svc: Svc<'_>,
+    project: PathBuf,
+) -> Result<ummp_core::app::FeatureView, UiError> {
+    blocking(&svc, move |s| commands::feature_list(s, &project)).await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)] // one argument per invoke field
+async fn feature_apply(
+    svc: Svc<'_>,
+    project: PathBuf,
+    action: String,
+    kind: String,
+    id: String,
+    props: Option<serde_json::Value>,
+    force: bool,
+    dry_run: bool,
+) -> Result<ummp_core::app::FeatureView, UiError> {
+    blocking(&svc, move |s| {
+        commands::feature_apply(
+            s,
+            &project,
+            &action,
+            &kind,
+            &id,
+            props.as_ref(),
+            force,
+            dry_run,
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn mod_files(
+    svc: Svc<'_>,
+    project: PathBuf,
+) -> Result<Vec<ummp_core::app::ModFileEntry>, UiError> {
+    blocking(&svc, move |s| commands::mod_files(s, &project)).await
+}
+
+#[tauri::command]
+async fn read_mod_file(
+    svc: Svc<'_>,
+    project: PathBuf,
+    path: String,
+) -> Result<ummp_core::app::ModFileText, UiError> {
+    blocking(&svc, move |s| commands::read_mod_file(s, &project, &path)).await
+}
+
+#[tauri::command]
+async fn save_mod_file(
+    svc: Svc<'_>,
+    project: PathBuf,
+    path: String,
+    text: String,
+    opened_sha256: String,
+) -> Result<(), UiError> {
+    blocking(&svc, move |s| {
+        commands::save_mod_file(s, &project, &path, &text, &opened_sha256)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn check_build_risk(
     svc: Svc<'_>,
     path: PathBuf,
@@ -298,7 +377,14 @@ pub fn run() {
             start_ai_assist,
             jdk_list,
             jdk_add,
-            jdk_remove
+            jdk_remove,
+            mod_templates,
+            create_mod,
+            feature_list,
+            feature_apply,
+            mod_files,
+            read_mod_file,
+            save_mod_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UMMP desktop app");

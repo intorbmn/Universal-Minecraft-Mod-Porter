@@ -194,3 +194,12 @@ Mở **Cài đặt > Java để build mod** (hoặc chạy `ummp jdk list`). UMM
 mỗi bản Java dùng cho phiên bản Minecraft nào, và với bản còn thiếu thì đưa link tải chính
 thức Eclipse Temurin. Bạn tự cài, UMMP sẽ tự tìm thấy; hoặc thêm thư mục của nó. Bỏ một JDK ở
 đây chỉ bỏ khỏi danh sách của UMMP.
+
+## 15. Tạo mod trong ứng dụng
+Bấm **Tạo mod** ở thanh trên. Điền loader, phiên bản Minecraft, ID mod, tên và package Java,
+bấm **Xem trước tệp**, rồi **Tạo mod**. Thêm block, item, công thức chế tạo, tab sáng tạo
+hoặc lệnh ở mục **Tính năng**. Ở mục **Tệp**, chọn một tệp để sửa rồi bấm **Lưu**; UMMP tạo
+checkpoint trước. Tệp đánh dấu *sinh tự động* được tạo từ tính năng và chỉ đọc. Nếu tệp đã
+thay đổi trên đĩa từ lúc bạn mở, việc lưu sẽ bị từ chối: hãy mở lại. Bấm **Build** để build
+file jar. Bạn cũng có thể mở mod đã tạo trước đó.
+
