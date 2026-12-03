@@ -546,47 +546,10 @@ impl McpServer {
         &self,
         Parameters(args): Parameters<FeatureArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        use ummp_core::feature::{props_from_json, Feature, FeatureKind};
         let approve = args.approve;
         let request = self.path(&args.project).and_then(|project| {
-            let kind = args.kind.parse::<FeatureKind>().map_err(AppError::Input)?;
-            // In `set`, a null value unsets the property (it falls back to its default).
-            let mut unset = Vec::new();
-            let props = match &args.props {
-                None | Some(serde_json::Value::Null) => std::collections::BTreeMap::default(),
-                Some(serde_json::Value::Object(o)) if args.action == "set" => {
-                    let mut kept = serde_json::Map::new();
-                    for (k, v) in o {
-                        if v.is_null() {
-                            unset.push(k.clone());
-                        } else {
-                            kept.insert(k.clone(), v.clone());
-                        }
-                    }
-                    props_from_json(kind, &serde_json::Value::Object(kept))
-                        .map_err(|e| AppError::Input(e.to_string()))?
-                }
-                Some(v) => props_from_json(kind, v).map_err(|e| AppError::Input(e.to_string()))?,
-            };
-            let change = match args.action.as_str() {
-                "add" => FeatureChange::Add(Feature {
-                    kind,
-                    id: args.id,
-                    props,
-                }),
-                "set" => FeatureChange::Set {
-                    kind,
-                    id: args.id,
-                    props,
-                    unset,
-                },
-                "remove" => FeatureChange::Remove { kind, id: args.id },
-                other => {
-                    return Err(AppError::Input(format!(
-                        "action '{other}' must be add, set or remove"
-                    )))
-                }
-            };
+            let change =
+                FeatureChange::from_json(&args.action, &args.kind, args.id, args.props.as_ref())?;
             Ok(FeatureRequest {
                 project,
                 change,
