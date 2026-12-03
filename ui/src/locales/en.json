@@ -194,5 +194,8 @@
   "jdk.source.java_home": "JAVA_HOME",
   "jdk.source.path": "PATH",
   "jdk.source.standard": "Found",
-  "jdk.source.added": "Added by you"
+  "jdk.source.added": "Added by you",
+  "build.firstBuild": "The first build downloads Minecraft and the loader's libraries, so it needs the internet and can take several minutes.",
+  "build.openJava": "Open Java settings",
+  "build.jars": "Mod files (.jar)"
 }

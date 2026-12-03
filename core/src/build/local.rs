@@ -176,7 +176,10 @@ impl BuildBackend for LocalBackend {
         let mut env = scrubbed_env();
         let mut stages = Vec::new();
         let mut setup_error = None;
-        if let Some(v) = req.java {
+        if let Some(home) = &req.java_home {
+            env.retain(|(k, _)| k != "JAVA_HOME");
+            env.push(("JAVA_HOME".into(), home.to_string_lossy().into_owned()));
+        } else if let Some(v) = req.java {
             match find_jdk(v) {
                 Some(home) => {
                     env.retain(|(k, _)| k != "JAVA_HOME");

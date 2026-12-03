@@ -21,5 +21,8 @@ download or uninstall a JDK, but find the ones they have and name the one to ins
   message (MSI has no equivalent without a custom WiX dialog; the Settings section covers it).
 
 ## Consequences
-- 15.D picks the build JDK with `AppServices::jdk_for`.
+- 15.D: a local build picks its JDK with `AppServices::build_jdk_in` (explicit Java, else the
+  Minecraft version in `ummp-mod.toml`, else the analysed mod) and passes it as `JAVA_HOME`
+  (`BuildRequest.java_home`); a missing JDK refuses the build before the job starts, with the
+  install link and a pointer to Settings > Java. The job result lists `build/libs` jars.
 - An unusual JDK layout (no `release` file) must be added by a folder that has one.

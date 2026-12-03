@@ -206,3 +206,7 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - An added folder that later stops being a JDK is skipped silently in the list.
 - The Windows installer step is a message in the NSIS installer only; the MSI shows nothing (use Settings > Java).
 - Detection does not search every drive; JDKs outside `JAVA_HOME`, `PATH` and the standard folders must be added or found through `UMMP_JDK_ROOTS`.
+
+## Build in the app (Phase 15.D)
+- GitHub builds do not use the local JDK list (the runner installs its own Java).
+- The jar list comes from `build/libs` of the build copy; jars written elsewhere by a custom Gradle setup are not listed.

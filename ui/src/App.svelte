@@ -135,7 +135,7 @@
     {:else if screen === 'report' && finishedJob}
       <Report job={finishedJob} {input} onBuild={openBuild} />
     {:else if screen === 'build'}
-      <Build path={buildPath} onStart={startBuild} />
+      <Build path={buildPath} onStart={startBuild} onOpenSettings={() => (screen = 'settings')} />
     {:else if screen === 'ai' && request && canAi}
       <Ai {request} onStart={startAi} />
     {:else if screen === 'pack'}
