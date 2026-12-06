@@ -3,7 +3,11 @@
   import { t } from '../lib/i18n.svelte';
   import type { RiskLevel, UiError } from '../lib/types';
 
-  let { path, onStart }: { path: string; onStart: (jobId: string) => void } = $props();
+  let { path, onStart, onOpenSettings }: {
+    path: string;
+    onStart: (jobId: string) => void;
+    onOpenSettings?: () => void;
+  } = $props();
   let backend = $state<'github' | 'local'>('github');
   let risk = $state<RiskLevel | null>(null);
   let riskLoaded = $state(false);
@@ -25,6 +29,8 @@
       .catch((e: UiError) => (error = e));
   });
 
+  // A local build refused for a missing JDK points at the JDK manager.
+  let missingJdk = $derived(Boolean(error?.message.includes('Settings > Java')));
   let blocked = $derived(
     backend === 'local' &&
       ((risk === 'high' && !highAccepted) || (risk === 'medium' && !mediumConfirmed))
@@ -64,6 +70,9 @@
 <h2>{t('build.risk')}</h2>
 {#if error}
   <div class="error" role="alert">{error.message}</div>
+  {#if missingJdk && onOpenSettings}
+    <button onclick={onOpenSettings}>{t('build.openJava')}</button>
+  {/if}
 {:else if !riskLoaded}
   <p role="status">{t('build.scanning')}</p>
 {:else}
@@ -75,6 +84,7 @@
   <label class="ack"><input type="checkbox" bind:checked={mediumConfirmed} /> {t('build.confirmMedium')}</label>
 {/if}
 <p class="muted">{backend === 'local' ? t('build.localWarning') : t('build.githubWarning')}</p>
+{#if backend === 'local'}<p class="muted">{t('build.firstBuild')}</p>{/if}
 <button class="primary" onclick={start} disabled={loading || !riskLoaded || blocked}>
   {loading ? t('build.starting') : t('build.start')}
 </button>

@@ -197,3 +197,40 @@ fn corrupt_list_file_is_a_clear_error() {
     let e = s.jdk_list_in(&env).unwrap_err().to_string();
     assert!(e.contains("jdks.json"), "{e}");
 }
+
+#[test]
+fn build_jdk_comes_from_the_mod_manifest() {
+    let t = tempfile::tempdir().unwrap();
+    let s = services(t.path());
+    let roots = t.path().join("Java");
+    fake_jdk(&roots.join("jdk-21"), "21.0.5", "Eclipse Adoptium", true);
+    let env = DetectEnv {
+        java_home: None,
+        path_dirs: vec![],
+        roots: vec![roots],
+    };
+    let project = t.path().join("mod");
+    std::fs::create_dir_all(&project).unwrap();
+    std::fs::write(
+        project.join("ummp-mod.toml"),
+        "loader = \"fabric\"\nminecraft = \"1.21.1\"\nmod_id = \"demo_widget\"\nname = \"Demo Widget\"\npackage = \"com.example.demowidget\"\nmain_class = \"DemoWidget\"\n",
+    )
+    .unwrap();
+    assert_eq!(
+        s.build_jdk_in(&env, &project, None).unwrap().unwrap().major,
+        21
+    );
+    // An explicit Java version wins; a missing one explains what to install and where.
+    let e = s
+        .build_jdk_in(&env, &project, Some(17))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("Java 17") && e.contains("adoptium.net") && e.contains("Settings"),
+        "{e}"
+    );
+    // No manifest and no detected version: nothing to choose, the build tool decides.
+    let plain = t.path().join("plain");
+    std::fs::create_dir_all(&plain).unwrap();
+    assert!(s.build_jdk_in(&env, &plain, None).unwrap().is_none());
+}

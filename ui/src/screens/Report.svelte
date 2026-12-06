@@ -12,6 +12,7 @@
     ? job.result.report : null) as ReportView | null);
   let buildReport = $derived(typeof job.result?.report === 'string' ? job.result.report : null);
   let isBuild = $derived(typeof job.result?.passed === 'boolean');
+  let jars = $derived(Array.isArray(job.result?.jars) ? (job.result.jars as string[]) : []);
   let isAi = $derived(Array.isArray(job.result?.proposed));
   let proposedCount = $derived(Array.isArray(job.result?.proposed) ? job.result.proposed.length : 0);
   let appliedCount = $derived(Array.isArray(job.result?.applied) ? job.result.applied.length : 0);
@@ -71,6 +72,10 @@
     <div><strong>{job.result?.passed ? t('build.passed') : t('build.failed')}</strong><span>{t('build.status')}</span></div>
     <div><strong>{String(job.result?.stages_passed ?? 0)}/{String(job.result?.stages_run ?? 0)}</strong><span>{t('build.stages')}</span></div>
   </section>
+  {#if jars.length}
+    <h2>{t('build.jars')}</h2>
+    <ul>{#each jars as jar (jar)}<li><code>{jar}</code></li>{/each}</ul>
+  {/if}
   {#if buildReport}<h2>{t('build.report')}</h2><pre>{buildReport}</pre>{/if}
 {:else if isAi}
   <h2>{t('ai.summary')}</h2>

@@ -1275,14 +1275,47 @@ impl AppServices {
     ) -> Result<crate::jdk::Jdk, AppError> {
         let major = crate::build_script::required_java(mc)
             .ok_or_else(|| AppError::Input(format!("'{mc}' is not a Minecraft version")))?;
+        self.jdk_for_major_in(env, major, &format!("Minecraft {mc} needs Java {major}"))
+    }
+
+    fn jdk_for_major_in(
+        &self,
+        env: &crate::jdk::DetectEnv,
+        major: u32,
+        why: &str,
+    ) -> Result<crate::jdk::Jdk, AppError> {
         let list = self.jdk_list_in(env)?;
         list.jdks.into_iter().find(|j| j.major == major).ok_or_else(|| {
             let h = crate::jdk::hint(major);
             AppError::Input(format!(
-                "Minecraft {mc} needs Java {major}, and no JDK {major} was found. Install {} from {} (UMMP does not download it), or add its folder with `ummp jdk add` or in Settings.",
+                "{why}, and no JDK {major} was found. Install {} from {} (UMMP does not download it), then UMMP finds it; or add its folder in Settings > Java or with `ummp jdk add`.",
                 h.name, h.url
             ))
         })
+    }
+
+    /// The JDK a build of `project` needs: an explicit Java version, else the Minecraft version
+    /// in `ummp-mod.toml`, else what the analyzer detected. `None` when nothing says which.
+    pub fn build_jdk_in(
+        &self,
+        env: &crate::jdk::DetectEnv,
+        project: &Path,
+        java: Option<u32>,
+    ) -> Result<Option<crate::jdk::Jdk>, AppError> {
+        let from_manifest = crate::feature::ModManifest::load(project)
+            .ok()
+            .and_then(|m| {
+                crate::build_script::required_java(&m.minecraft).map(|j| (j, m.minecraft))
+            });
+        let (major, why) = match (java, from_manifest) {
+            (Some(j), _) => (j, format!("This build needs Java {j}")),
+            (None, Some((j, mc))) => (j, format!("Minecraft {mc} needs Java {j}")),
+            (None, None) => match helpers::mod_identity(project).1 {
+                Some(j) => (j, format!("This mod needs Java {j}")),
+                None => return Ok(None),
+            },
+        };
+        self.jdk_for_major_in(env, major, &why).map(Some)
     }
 
     /// [`Self::jdk_for_in`] for this computer.

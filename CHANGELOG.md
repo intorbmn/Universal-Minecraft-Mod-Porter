@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.D: local builds use the JDK from the JDK manager (from `ummp-mod.toml` for UMMP mods) and stop before starting with the install link when it is missing; build results list the produced jars; the Build screen says the first build needs the internet and links Java settings.
+
+### Added
 - Phase 15.C: JDK manager — UMMP finds installed JDKs (`JAVA_HOME`, `PATH`, standard folders), lets you add or hide one, shows which Minecraft versions each Java serves and links Eclipse Temurin for missing ones. `ummp jdk list|add|remove|which`, a Java section in Settings, and an installer message on Windows (ADR 0029). UMMP never downloads or deletes a JDK.
 
 ### Added

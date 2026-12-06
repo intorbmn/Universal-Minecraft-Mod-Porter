@@ -75,7 +75,19 @@ Acceptance and evidence:
   installer hook contract: `ui/tests/installer_jdk_hook.test.ts`.
 - Mutation check: JRE rule removed → two JDK tests red.
 
-Next: 15.D build in the app, 15.E Mod Creator screen.
+### 15.D Build in the app — COMPLETED
+Acceptance and evidence:
+- The build runs with the JDK the manager chose (`JAVA_HOME`) and lists the mod jars, not
+  `-sources`/`-javadoc`: `core/tests/build_local.rs::chosen_java_home_is_used_and_jars_are_listed`
+  (fake Gradle). Mutation: `java_home` ignored → red.
+- JDK choice from `ummp-mod.toml`, explicit Java wins, missing JDK → message with the Temurin
+  link and Settings > Java: `core/tests/jdk.rs::build_jdk_comes_from_the_mod_manifest`.
+- CLI result shape includes `jars`: `cli/tests/phase12_cli.rs` golden.
+- UI: first-build network note, "Open Java settings" on a missing JDK, jars in the report:
+  `ui/tests/build_jdk_and_jars.test.ts`.
+- Cancel: unchanged Phase 8 job cancellation (`core/tests/app.rs`).
+
+Next: 15.E Mod Creator screen.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

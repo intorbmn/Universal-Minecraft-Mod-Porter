@@ -179,6 +179,12 @@ impl AppServices {
             req.accept_high_risk,
             req.confirm_medium,
         )?;
+        // Local builds use the JDK manager's choice, and fail now with what to install.
+        let jdk = if req.local {
+            self.build_jdk_in(&crate::jdk::DetectEnv::system(), &req.path, req.java)?
+        } else {
+            None
+        };
         let repo = req
             .repo
             .clone()
@@ -195,7 +201,11 @@ impl AppServices {
                 project: req.path.clone(),
                 mod_name,
                 stages,
-                java: req.java.or(detected_java),
+                java: req
+                    .java
+                    .or_else(|| jdk.as_ref().map(|j| j.major))
+                    .or(detected_java),
+                java_home: jdk.as_ref().map(|j| j.path.clone()),
                 timeout: Duration::from_secs(req.timeout_secs),
             };
             let workdir = req.workdir.clone().unwrap_or_else(default_workdir);
@@ -222,8 +232,13 @@ impl AppServices {
             let md = to_markdown(&outcome, &scan);
             std::fs::write(outcome.workdir.join("ummp-report.md"), &md)?;
             let (passed, run) = score(&outcome);
+            let jars: Vec<String> = crate::build::built_jars(&outcome.workdir)
+                .iter()
+                .map(|p| slash(p))
+                .collect();
             ctx.progress("done", 3, 3);
             Ok(serde_json::json!({
+                "jars": jars,
                 "passed": passed == run,
                 "stages_passed": passed,
                 "stages_run": run,
