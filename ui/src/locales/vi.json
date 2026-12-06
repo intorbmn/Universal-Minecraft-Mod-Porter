@@ -176,5 +176,21 @@
   "ai.cancelChange": "Hủy",
   "ai.anthropicKey": "Anthropic API key (sk-ant-…)",
   "ai.openaiKey": "OpenAI-compatible API key",
-  "ai.baseUrl": "Địa chỉ API (Base URL)"
+  "ai.baseUrl": "Địa chỉ API (Base URL)",
+  "jdk.title": "Java để build mod",
+  "jdk.help": "Mỗi phiên bản Minecraft cần một phiên bản Java. UMMP tìm các JDK bạn đã cài; UMMP không tải, cài hay xóa JDK nào.",
+  "jdk.none": "Chưa tìm thấy JDK nào.",
+  "jdk.serves": "Minecraft",
+  "jdk.missing": "Chưa cài — tải",
+  "jdk.folder": "Thư mục JDK",
+  "jdk.folderPlaceholder": "Thư mục chứa bin và release",
+  "jdk.add": "Thêm JDK",
+  "jdk.removeLabel": "Bỏ {path} khỏi danh sách",
+  "jdk.remove": "Bỏ khỏi danh sách",
+  "jdk.removed": "Đã bỏ khỏi danh sách của UMMP. Không có file nào bị xóa.",
+  "jdk.added": "Đã thêm JDK.",
+  "jdk.source.java_home": "JAVA_HOME",
+  "jdk.source.path": "PATH",
+  "jdk.source.standard": "Tìm thấy",
+  "jdk.source.added": "Bạn thêm"
 }

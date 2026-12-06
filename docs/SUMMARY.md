@@ -78,3 +78,4 @@
   - [Mod skeletons as bundled data](decisions/0026-mod-skeletons.md)
   - [Feature templates and owned generated files](decisions/0027-feature-templates.md)
   - [Mod creation over MCP with generated knowledge guides](decisions/0028-mcp-mod-creator.md)
+  - [JDK manager without downloads](decisions/0029-jdk-manager.md)

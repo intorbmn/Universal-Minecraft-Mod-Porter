@@ -186,6 +186,21 @@ fn ai_key_delete(keys: AiKeys<'_>, provider: String) -> Result<(), UiError> {
 }
 
 #[tauri::command]
+async fn jdk_list(svc: Svc<'_>) -> Result<ummp_core::app::JdkListView, UiError> {
+    blocking(&svc, commands::jdk_list).await
+}
+
+#[tauri::command]
+async fn jdk_add(svc: Svc<'_>, path: PathBuf) -> Result<ummp_core::jdk::Jdk, UiError> {
+    blocking(&svc, move |s| commands::jdk_add(s, &path)).await
+}
+
+#[tauri::command]
+async fn jdk_remove(svc: Svc<'_>, path: PathBuf) -> Result<(), UiError> {
+    blocking(&svc, move |s| commands::jdk_remove(s, &path)).await
+}
+
+#[tauri::command]
 async fn check_build_risk(
     svc: Svc<'_>,
     path: PathBuf,
@@ -280,7 +295,10 @@ pub fn run() {
             check_build_risk,
             start_build,
             start_pack,
-            start_ai_assist
+            start_ai_assist,
+            jdk_list,
+            jdk_add,
+            jdk_remove
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UMMP desktop app");

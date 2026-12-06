@@ -61,7 +61,21 @@ Acceptance and evidence:
 - Pending (user): create and build a small mod from Claude Code and from Codex
   (`docs/agents/`).
 
-Next: 15.C JDK manager, 15.D build in the app, 15.E Mod Creator screen.
+### 15.C JDK manager — COMPLETED
+Design: `docs/superpowers/specs/2026-12-03-phase15c-jdk-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-03-phase15c-jdk-manager.md`; ADR 0029.
+
+Acceptance and evidence:
+- Detection on fake folders from `JAVA_HOME`, `PATH` and standard roots, once each; a JRE, an
+  empty folder, a file and a bad version are refused: `core/tests/jdk.rs`.
+- Add, remove and hide change only `jdks.json`, never files; corrupt list → clear error;
+  exact-major choice with the Temurin link when missing; Java table matches `required_java`.
+- CLI: `cli/tests/jdk_cli.rs` (exit 5 for a non-JDK and a missing Java, JSON list).
+- UI: `ui/tests/jdk_settings.test.ts` (list, missing link, add, refused folder, remove);
+  installer hook contract: `ui/tests/installer_jdk_hook.test.ts`.
+- Mutation check: JRE rule removed → two JDK tests red.
+
+Next: 15.D build in the app, 15.E Mod Creator screen.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

@@ -200,3 +200,9 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - The create preview lists files with the bundled versions; the real loader version is looked up when `approve=true`.
 - Building goes through the agent's own `sh gradlew build` or `ummp_build` (GitHub by default; local only for Low risk).
 - `approve=true` / `force=true` are sent by the agent; the human gate is the MCP client's permission prompt. An approved call must carry the preview's `plan_token` and is refused if the plan changed, but an agent can still preview and approve without asking.
+
+## JDK manager (Phase 15.C)
+- A JDK is recognised by its `release` file and `bin/javac`; a JDK without `release` must be added by a folder that has one.
+- An added folder that later stops being a JDK is skipped silently in the list.
+- The Windows installer step is a message in the NSIS installer only; the MSI shows nothing (use Settings > Java).
+- Detection does not search every drive; JDKs outside `JAVA_HOME`, `PATH` and the standard folders must be added or found through `UMMP_JDK_ROOTS`.

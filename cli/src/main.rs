@@ -7,7 +7,7 @@ mod ecosystem;
 mod exit;
 mod output;
 
-use args::{AiArgs, AiKeyCmd, BuildArgs, Cli, Commands, FeatureCmd, PackCmd, PluginsCmd};
+use args::{AiArgs, AiKeyCmd, BuildArgs, Cli, Commands, FeatureCmd, JdkCmd, PackCmd, PluginsCmd};
 use config::CliConfig;
 use exit::{CliFailure, ExitCode};
 use std::fmt::Write as _;
@@ -865,6 +865,7 @@ const fn command_name(command: &Commands) -> &'static str {
         Commands::Adapters => "adapters",
         Commands::New { .. } => "new",
         Commands::Feature { .. } => "feature",
+        Commands::Jdk { .. } => "jdk",
         Commands::Pack { .. } => "pack",
         Commands::Rollback { .. } => "rollback",
         Commands::Recover { .. } => "recover",
@@ -1382,6 +1383,70 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
 
         Commands::Pack { cmd } => {
             exit_code = run_pack(cmd, &config)?;
+        }
+
+        Commands::Jdk { cmd } => {
+            let services = app_services(&config)?;
+            let fail = |e: ummp_core::app::AppError| map_app_error(&e);
+            match cmd {
+                JdkCmd::List => {
+                    let view = services.jdk_list().map_err(fail)?;
+                    if json_mode {
+                        output::set_result(serde_json::to_value(&view)?);
+                    } else {
+                        for j in &view.jdks {
+                            println!(
+                                "Java {:<3} {:<12} {:<20} {}",
+                                j.major,
+                                j.version,
+                                j.vendor.as_deref().unwrap_or("-"),
+                                j.path.display()
+                            );
+                        }
+                        if view.jdks.is_empty() {
+                            println!("No JDK found.");
+                        }
+                        for n in view.needed.iter().filter(|n| !n.installed) {
+                            if let Some(h) = &n.hint {
+                                println!(
+                                    "missing Java {} (Minecraft {}): install {} from {}",
+                                    n.major, n.minecraft, h.name, h.url
+                                );
+                            }
+                        }
+                    }
+                }
+                JdkCmd::Add { path } => {
+                    let jdk = services.jdk_add(&path).map_err(fail)?;
+                    if json_mode {
+                        output::set_result(serde_json::to_value(&jdk)?);
+                    } else {
+                        println!(
+                            "Added Java {} ({}) at {}",
+                            jdk.major,
+                            jdk.version,
+                            jdk.path.display()
+                        );
+                    }
+                }
+                JdkCmd::Remove { path } => {
+                    services.jdk_remove(&path).map_err(fail)?;
+                    if !json_mode {
+                        println!(
+                            "Removed {} from UMMP's list (no files were deleted).",
+                            path.display()
+                        );
+                    }
+                }
+                JdkCmd::Which { minecraft } => {
+                    let jdk = services.jdk_for(&minecraft).map_err(fail)?;
+                    if json_mode {
+                        output::set_result(serde_json::to_value(&jdk)?);
+                    } else {
+                        println!("{}", jdk.path.display());
+                    }
+                }
+            }
         }
 
         Commands::Feature { cmd } => {

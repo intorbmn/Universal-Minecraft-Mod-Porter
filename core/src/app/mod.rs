@@ -1147,3 +1147,146 @@ impl AppServices {
         }
     }
 }
+
+// ---- JDK manager (Phase 15.C) ----
+
+const JDKS_FILE: &str = "jdks.json";
+
+/// UMMP's own JDK list: folders the user added and detected folders they hid.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct JdkStore {
+    #[serde(default)]
+    added: Vec<PathBuf>,
+    #[serde(default)]
+    ignored: Vec<PathBuf>,
+}
+
+/// One Java major: which Minecraft versions need it, whether a JDK for it is known, and what
+/// to install when it is not.
+#[derive(Debug, Clone, Serialize)]
+pub struct JdkNeed {
+    pub major: u32,
+    pub minecraft: &'static str,
+    pub installed: bool,
+    pub hint: Option<crate::jdk::JdkHint>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct JdkListView {
+    pub jdks: Vec<crate::jdk::Jdk>,
+    pub needed: Vec<JdkNeed>,
+}
+
+fn canonical(p: &Path) -> PathBuf {
+    std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
+}
+
+impl AppServices {
+    fn jdk_store(&self) -> Result<JdkStore, AppError> {
+        let path = self.settings().data_dir.join(JDKS_FILE);
+        match std::fs::read(&path) {
+            Ok(b) => serde_json::from_slice(&b).map_err(|e| {
+                AppError::Input(format!("{JDKS_FILE} is not valid ({e}); fix or delete it"))
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(JdkStore::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn save_jdk_store(&self, store: &JdkStore) -> Result<(), AppError> {
+        let dir = self.settings().data_dir;
+        let tmp = dir.join(format!("{JDKS_FILE}.tmp"));
+        std::fs::write(&tmp, serde_json::to_vec_pretty(store).map_err(input_err)?)?;
+        std::fs::rename(&tmp, dir.join(JDKS_FILE))?;
+        Ok(())
+    }
+
+    /// Detected (minus hidden) and added JDKs, and every Java major with an install hint.
+    pub fn jdk_list_in(&self, env: &crate::jdk::DetectEnv) -> Result<JdkListView, AppError> {
+        let store = self.jdk_store()?;
+        let ignored: Vec<PathBuf> = store.ignored.iter().map(|p| canonical(p)).collect();
+        let mut jdks: Vec<crate::jdk::Jdk> = crate::jdk::detect(env)
+            .into_iter()
+            .filter(|j| !ignored.contains(&canonical(&j.path)))
+            .collect();
+        for p in &store.added {
+            // shortcut: an added folder that no longer is a JDK is skipped silently; show it as broken if users ask.
+            if let Ok(j) = crate::jdk::inspect(p) {
+                if !jdks
+                    .iter()
+                    .any(|x| canonical(&x.path) == canonical(&j.path))
+                {
+                    jdks.push(j);
+                }
+            }
+        }
+        let needed = crate::jdk::majors()
+            .into_iter()
+            .map(|m| {
+                let installed = jdks.iter().any(|j| j.major == m.major);
+                JdkNeed {
+                    major: m.major,
+                    minecraft: m.minecraft,
+                    installed,
+                    hint: (!installed).then(|| crate::jdk::hint(m.major)),
+                }
+            })
+            .collect();
+        Ok(JdkListView { jdks, needed })
+    }
+
+    /// [`Self::jdk_list_in`] for this computer.
+    pub fn jdk_list(&self) -> Result<JdkListView, AppError> {
+        self.jdk_list_in(&crate::jdk::DetectEnv::system())
+    }
+
+    /// Adds a JDK folder to UMMP's list (and shows it again if it was hidden).
+    pub fn jdk_add(&self, path: &Path) -> Result<crate::jdk::Jdk, AppError> {
+        let jdk = crate::jdk::inspect(path).map_err(input_err)?;
+        let key = canonical(path);
+        let mut store = self.jdk_store()?;
+        store.ignored.retain(|p| canonical(p) != key);
+        if !store.added.iter().any(|p| canonical(p) == key) {
+            store.added.push(key);
+        }
+        self.save_jdk_store(&store)?;
+        Ok(jdk)
+    }
+
+    /// Removes a JDK from UMMP's list only: an added folder is dropped, a detected one is
+    /// hidden. Files are never touched.
+    pub fn jdk_remove(&self, path: &Path) -> Result<(), AppError> {
+        let key = canonical(path);
+        let mut store = self.jdk_store()?;
+        let before = store.added.len();
+        store.added.retain(|p| canonical(p) != key);
+        if store.added.len() == before && !store.ignored.iter().any(|p| canonical(p) == key) {
+            store.ignored.push(key);
+        }
+        self.save_jdk_store(&store)
+    }
+
+    /// The JDK with exactly the Java major Minecraft `mc` needs, or an error that says what to
+    /// install and where to get it.
+    pub fn jdk_for_in(
+        &self,
+        env: &crate::jdk::DetectEnv,
+        mc: &str,
+    ) -> Result<crate::jdk::Jdk, AppError> {
+        let major = crate::build_script::required_java(mc)
+            .ok_or_else(|| AppError::Input(format!("'{mc}' is not a Minecraft version")))?;
+        let list = self.jdk_list_in(env)?;
+        list.jdks.into_iter().find(|j| j.major == major).ok_or_else(|| {
+            let h = crate::jdk::hint(major);
+            AppError::Input(format!(
+                "Minecraft {mc} needs Java {major}, and no JDK {major} was found. Install {} from {} (UMMP does not download it), or add its folder with `ummp jdk add` or in Settings.",
+                h.name, h.url
+            ))
+        })
+    }
+
+    /// [`Self::jdk_for_in`] for this computer.
+    pub fn jdk_for(&self, mc: &str) -> Result<crate::jdk::Jdk, AppError> {
+        self.jdk_for_in(&crate::jdk::DetectEnv::system(), mc)
+    }
+}
