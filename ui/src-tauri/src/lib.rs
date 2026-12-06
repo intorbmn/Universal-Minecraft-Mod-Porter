@@ -330,6 +330,25 @@ async fn start_ai_assist(
     })?
 }
 
+#[tauri::command]
+async fn start_ai_feature(
+    svc: Svc<'_>,
+    keys: AiKeys<'_>,
+    project: PathBuf,
+    request: String,
+) -> Result<Uuid, UiError> {
+    let svc = Arc::clone(svc.inner());
+    let keys = Arc::clone(keys.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        commands::start_ai_feature(&svc, keys.as_ref(), &project, &request)
+    })
+    .await
+    .map_err(|e| UiError {
+        kind: "internal",
+        message: format!("AI setup worker stopped: {e}"),
+    })?
+}
+
 /// Starts the desktop app.
 ///
 /// # Panics
@@ -375,6 +394,7 @@ pub fn run() {
             start_build,
             start_pack,
             start_ai_assist,
+            start_ai_feature,
             jdk_list,
             jdk_add,
             jdk_remove,

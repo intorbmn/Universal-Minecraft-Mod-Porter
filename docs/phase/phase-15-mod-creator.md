@@ -107,7 +107,22 @@ Acceptance and evidence:
 - MCP feature tool still green after the shared `FeatureChange::from_json`:
   `cli/tests/mcp_mod_creator.rs`.
 
-Next: 15.F (AI-written features) — waiting for the user's review.
+### 15.F Features written by AI — COMPLETED
+Design: `docs/superpowers/specs/2026-12-06-phase15f-ai-features-design.md`; ADR 0031.
+
+Acceptance and evidence:
+- Approved feature creates a new class and edits the hand-written main class; escape,
+  generated file (edit and create), build file, other folder and binary file are refused;
+  the model sees the guide and hand-written code, generated files by name only:
+  `core/tests/ai_feature.rs`. Mutation: new-file location check off → red.
+- Nothing written without approval (`DenyAll`): same file.
+- Job through `AppServices`: waits for the person's decision, writes after approval, refuses
+  a folder UMMP did not make: `core/tests/app.rs::ai_feature_job_waits_for_approval_and_refuses_folders_ummp_did_not_make`.
+  Mutation: auto-approve gate → red.
+- Desktop: no saved key → refused before a job starts (`ui/src-tauri` test); Creator AI
+  section starts the job for the open mod and returns to it (`ui/tests/creator.test.ts`).
+
+Next: 15.G (version coverage down to 1.12.x) — waiting for the user's review.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

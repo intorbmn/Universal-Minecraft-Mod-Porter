@@ -24,7 +24,8 @@
   let output = $state<string | null>(null);
   let buildPath = $state('');
   let jobId = $state('');
-  let jobKind = $state<'migration' | 'pack'>('migration');
+  let jobKind = $state<'migration' | 'pack' | 'creator'>('migration');
+  let creatorProject = $state('');
   let finishedJob = $state<JobView | null>(null);
   let error = $state<UiError | null>(null);
 
@@ -81,6 +82,14 @@
     screen = 'run';
   }
 
+  function startCreatorJob(id: string, project: string) {
+    jobKind = 'creator';
+    creatorProject = project;
+    jobId = id;
+    finishedJob = null;
+    screen = 'run';
+  }
+
   function startPack(id: string) {
     jobKind = 'pack';
     jobId = id;
@@ -97,7 +106,7 @@
 
   function complete(job: JobView) {
     finishedJob = job;
-    screen = jobKind === 'pack' ? 'pack-report' : 'report';
+    screen = jobKind === 'pack' ? 'pack-report' : jobKind === 'creator' ? 'creator' : 'report';
   }
 
   function openBuild(path: string) {
@@ -145,7 +154,7 @@
     {:else if screen === 'pack-report' && finishedJob}
       <PackReport job={finishedJob} />
     {:else if screen === 'creator'}
-      <Creator onBuild={openBuild} />
+      <Creator onBuild={openBuild} onStartJob={startCreatorJob} initialProject={creatorProject} />
     {:else if screen === 'settings'}
       <Settings />
     {/if}

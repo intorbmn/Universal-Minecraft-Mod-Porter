@@ -5,10 +5,10 @@
 //! review → human approval → checkpointed apply.
 
 use super::agents::{
-    analysis_prompt, analysis_schema, build_context, debug_prompt, edit_schema, files_mentioned,
-    migration_prompt, review_prompt, review_schema, validate_edits, AnalysisOutput, Context,
-    EditProposal, Rejected, ReviewOutput, Verdict, ANALYSIS_PROMPT, DEBUG_PROMPT, MIGRATION_PROMPT,
-    REVIEW_PROMPT,
+    analysis_prompt, analysis_schema, build_context, debug_prompt, edit_schema, feature_prompt,
+    files_mentioned, migration_prompt, review_prompt, review_schema, validate_edits,
+    validate_feature_edits, AnalysisOutput, Context, EditProposal, Rejected, ReviewOutput, Verdict,
+    ANALYSIS_PROMPT, DEBUG_PROMPT, FEATURE_PROMPT, MIGRATION_PROMPT, REVIEW_PROMPT,
 };
 use super::{
     AgentKind, AiConfig, AiError, AiProvider, AiRequest, ApprovalGate, AuditEntry, AuditLog,
@@ -19,6 +19,7 @@ use crate::migration::{EditSet, FileEdit, MigrationEngine, MigrationError, RunOp
 use crate::project::Project;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 use uuid::Uuid;
@@ -259,6 +260,43 @@ impl<'a> Orchestrator<'a> {
         self.finish(request, &proposal, &ctx, approval, target)
     }
 
+    /// Feature → validation → Review → approval → apply, for a mod made by UMMP (15.F).
+    /// `readonly` are the files UMMP generates from `ummp-mod.toml`; the model sees their names
+    /// only and cannot change them.
+    pub fn write_feature(
+        &mut self,
+        request: &str,
+        guide: &str,
+        readonly: &BTreeSet<String>,
+        approval: &mut dyn ApprovalGate,
+        target: &mut ApplyTarget<'_>,
+    ) -> Result<AiSessionReport, OrchestratorError> {
+        let names: BTreeSet<String> = collect_files(&target.project.root)?
+            .iter()
+            .filter_map(|p| p.to_str().map(|s| s.replace('\\', "/")))
+            .collect();
+        let candidates: Vec<PathBuf> = names
+            .iter()
+            .filter(|n| *n == "ummp-mod.toml" || (n.starts_with("src/") && !readonly.contains(*n)))
+            .map(PathBuf::from)
+            .collect();
+        let ctx = build_context(target.project, &candidates, self.config.context_chars);
+        let files: Vec<String> = names.iter().cloned().collect();
+        let generated: Vec<String> = readonly
+            .iter()
+            .filter(|r| names.contains(*r))
+            .cloned()
+            .collect();
+        let proposal: EditProposal = self.call(
+            AgentKind::Migration,
+            FEATURE_PROMPT,
+            feature_prompt(request, guide, &files, &generated, &ctx),
+            &edit_schema(),
+        )?;
+        let (edits, rejected) = validate_feature_edits(&proposal.edits, &ctx, &names, readonly);
+        self.finish_edits(request, &proposal, edits, rejected, &ctx, approval, target)
+    }
+
     fn finish(
         &mut self,
         request: &str,
@@ -268,6 +306,20 @@ impl<'a> Orchestrator<'a> {
         target: &mut ApplyTarget<'_>,
     ) -> Result<AiSessionReport, OrchestratorError> {
         let (edits, rejected) = validate_edits(&proposal.edits, ctx);
+        self.finish_edits(request, proposal, edits, rejected, ctx, approval, target)
+    }
+
+    #[allow(clippy::too_many_arguments)] // the shared tail of every session kind
+    fn finish_edits(
+        &mut self,
+        request: &str,
+        proposal: &EditProposal,
+        edits: Vec<FileEdit>,
+        rejected: Vec<Rejected>,
+        ctx: &Context,
+        approval: &mut dyn ApprovalGate,
+        target: &mut ApplyTarget<'_>,
+    ) -> Result<AiSessionReport, OrchestratorError> {
         let mut report = AiSessionReport {
             session_id: self.session_id,
             notes: proposal.notes.clone(),

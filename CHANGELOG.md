@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.F: "Write a feature with AI" in the Create mod screen — describe a feature, AI writes code for the mod's loader and version, and each file is written only after you approve its diff; build and generated files are never changed (ADR 0031).
 - Phase 15.E: "Create mod" screen in the desktop app — preview and create a new mod, add or remove features with a form for their properties, edit the mod's files in a text editor (saved after a checkpoint, refused if the file changed on disk; generated files are read-only), and go to Build (ADR 0030).
 
 ### Added

@@ -16,9 +16,12 @@ use super::{
 use crate::ai::orchestrator::{ApplyTarget, Orchestrator};
 use crate::ai::{AiConfig, AiProvider, ApprovalGate, AuditLog};
 use crate::analyzer::AnalyzerEngine;
+use crate::feature::guide::mod_guide;
+use crate::feature::ModManifest;
 use crate::filesystem::{FileSystem, LocalFileSystem};
 use crate::migration::{MigrationEngine, RunOptions};
 use crate::project::{DefaultProjectManager, ProjectManager};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::Arc;
@@ -184,6 +187,85 @@ impl AppServices {
                 return Err(AppError::Cancelled);
             }
             ctx.progress("done", 4, 4);
+            Ok(serde_json::json!({
+                "proposed": report.proposed.iter().map(|p| slash(p)).collect::<Vec<_>>(),
+                "applied": report.applied.iter().map(|p| slash(p)).collect::<Vec<_>>(),
+                "rejected": report.rejected.len(),
+                "checkpoint": report.checkpoint_id,
+            }))
+        })
+    }
+
+    /// Starts a job where AI writes a feature into a mod made by UMMP (Phase 15.F). The model
+    /// gets the version-exact guide and the hand-written code; each file it proposes waits for
+    /// the person's decision, then goes through `MigrationEngine` after a checkpoint. Files UMMP
+    /// generates from `ummp-mod.toml` cannot be changed.
+    ///
+    /// # Errors
+    /// Returns [`AppError::Input`] when the folder is not a mod made by UMMP or the request is
+    /// empty.
+    pub fn start_ai_feature(
+        &self,
+        project: &Path,
+        request: &str,
+        provider: Arc<dyn AiProvider>,
+        config: AiConfig,
+    ) -> Result<Uuid, AppError> {
+        let request = request.trim().to_owned();
+        if request.is_empty() {
+            return Err(AppError::Input("describe the feature to write".into()));
+        }
+        let manifest = ModManifest::load(project).map_err(super::feature_err)?;
+        let guide = mod_guide(manifest.loader, &manifest.minecraft).map_err(super::feature_err)?;
+        let readonly: BTreeSet<String> = manifest.generated.keys().cloned().collect();
+        let root = project.to_path_buf();
+        let shared = Arc::clone(&self.shared);
+        self.start_job("ai-feature", move |ctx| {
+            ctx.step("validate", 1, 3)?;
+            let project = DefaultProjectManager.open(&root).map_err(input_err)?;
+            let snap_dir = default_snapshots(&project.root);
+            let mut store = load_store(&snap_dir)?;
+            let engine = MigrationEngine::default();
+            ctx.step("writing", 2, 3)?;
+            let mut orchestrator = Orchestrator::new(
+                provider.as_ref(),
+                config,
+                AuditLog::new(Some(&snap_dir.join("ai-audit.jsonl"))),
+            );
+            let mut gate = ChannelGate {
+                shared,
+                job: ctx.id(),
+                cancel: ctx.cancel_token(),
+            };
+            let report = orchestrator.write_feature(
+                &request,
+                &guide,
+                &readonly,
+                &mut gate,
+                &mut ApplyTarget {
+                    project: &project,
+                    engine: &engine,
+                    store: &mut store,
+                    snapshot_root: &snap_dir,
+                },
+            )?;
+            if report.checkpoint_id.is_some() {
+                save_store(&snap_dir, &store)?;
+            }
+            if ctx.check_cancelled().is_err() {
+                if let Some(id) = report.checkpoint_id {
+                    store.restore(id, &project.root)?;
+                    ctx.log("cancelled: the folder was restored from the checkpoint");
+                }
+                return Err(AppError::Cancelled);
+            }
+            for r in &report.rejected {
+                ctx.log(&format!("refused {}: {}", r.path, r.reason));
+            }
+            for n in &report.notes {
+                ctx.log(n);
+            }
+            ctx.progress("done", 3, 3);
             Ok(serde_json::json!({
                 "proposed": report.proposed.iter().map(|p| slash(p)).collect::<Vec<_>>(),
                 "applied": report.applied.iter().map(|p| slash(p)).collect::<Vec<_>>(),

@@ -241,5 +241,10 @@
   "creator.unsaved": "Save or discard the changes to the open file first.",
   "creator.pickFile": "Pick a file on the left to edit it.",
   "creator.newFile": "New file",
-  "creator.createFile": "Create file"
+  "creator.createFile": "Create file",
+  "creator.ai": "Write a feature with AI",
+  "creator.aiHelp": "Describe what the feature should do. AI writes the code for this loader and Minecraft version. You see each file's changes and approve or reject them before anything is written; generated files are never changed. The API key is set on the AI tab.",
+  "creator.aiRequest": "Feature",
+  "creator.aiPlaceholder": "A block that gives the player speed when they walk on it",
+  "creator.aiStart": "Write with AI"
 }

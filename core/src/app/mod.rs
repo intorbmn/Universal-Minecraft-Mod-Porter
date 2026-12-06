@@ -618,7 +618,7 @@ fn apply_now(root: &Path, set: &EditSet) -> Result<(), AppError> {
     Ok(())
 }
 
-fn feature_err(e: FeatureError) -> AppError {
+pub(crate) fn feature_err(e: FeatureError) -> AppError {
     match e {
         FeatureError::Io(io) => AppError::Io(io),
         other => AppError::Input(other.to_string()),

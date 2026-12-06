@@ -216,3 +216,8 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - Text files up to 1 MiB only; binary files (textures) are listed but cannot be opened. Projects with more than 5000 source files are refused.
 - Every save makes a checkpoint.
 - Features can be added and removed in the screen; changing a property of an existing feature still needs `ummp feature set` or remove and add.
+
+## Features written by AI (Phase 15.F)
+- AI can create files only under `src/main/java` (`.java`) and `src/main/resources` (text files); it cannot change build files, add libraries, generated files or textures.
+- AI-written code is not compiled before you approve it; build the mod to find errors.
+- Results depend on the model; the version guide is sent with every request, but the code can still be wrong.
