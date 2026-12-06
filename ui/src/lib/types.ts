@@ -245,3 +245,61 @@ export interface AiKeySaved {
   masked: string;
   warning: string | null;
 }
+
+// ---- Mod Creator (Phase 15.E) ----
+
+export interface NewModSpec {
+  loader: string;
+  minecraft: string;
+  modId: string;
+  name: string;
+  package: string;
+  output: string | null;
+  offline?: boolean;
+  dryRun?: boolean;
+}
+
+export interface CreateModView {
+  output: string;
+  files: string[];
+  loader_version: string | null;
+  api_version: string | null;
+  version_source: string;
+  online_note: string | null;
+  java: number;
+  plan_token: string;
+}
+
+export interface ModTemplatesView {
+  skeletons: { id: string; loader: string; from: string; java: number }[];
+  feature_eras: { id: string; loader: string; from: string }[];
+  features: Record<string, Record<string, { type: string; min?: number; max?: number; default?: unknown; values?: string[]; required?: boolean }>>;
+}
+
+export interface Feature {
+  kind: string;
+  id: string;
+  props: Record<string, unknown>;
+}
+
+export interface FeatureView {
+  project: string;
+  loader: string;
+  minecraft: string;
+  features: Feature[];
+  written: string[];
+  deleted: string[];
+  plan_token: string;
+}
+
+export interface ModFileEntry {
+  path: string;
+  generated: boolean;
+}
+
+export interface ModFileText {
+  path: string;
+  text: string;
+  sha256: string;
+  generated: boolean;
+}

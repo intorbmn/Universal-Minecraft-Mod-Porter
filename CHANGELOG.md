@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.E: "Create mod" screen in the desktop app — preview and create a new mod, add or remove features with a form for their properties, edit the mod's files in a text editor (saved after a checkpoint, refused if the file changed on disk; generated files are read-only), and go to Build (ADR 0030).
+
+### Added
 - Phase 15.D: local builds use the JDK from the JDK manager (from `ummp-mod.toml` for UMMP mods) and stop before starting with the install link when it is missing; build results list the produced jars; the Build screen says the first build needs the internet and links Java settings.
 
 ### Added

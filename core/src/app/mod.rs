@@ -960,6 +960,54 @@ pub enum FeatureChange {
     },
 }
 
+impl FeatureChange {
+    /// Builds a change from adapter input (MCP, desktop UI): `action` is `add`, `set` or
+    /// `remove`; `props` is a JSON object. In `set`, a `null` value unsets that property.
+    ///
+    /// # Errors
+    /// [`AppError::Input`] for an unknown action or kind, or a property of the wrong type.
+    pub fn from_json(
+        action: &str,
+        kind: &str,
+        id: String,
+        props: Option<&serde_json::Value>,
+    ) -> Result<Self, AppError> {
+        use crate::feature::props_from_json;
+        let kind = kind.parse::<FeatureKind>().map_err(AppError::Input)?;
+        let mut unset = Vec::new();
+        let props = match props {
+            None | Some(serde_json::Value::Null) => BTreeMap::default(),
+            Some(serde_json::Value::Object(o)) if action == "set" => {
+                let mut kept = serde_json::Map::new();
+                for (k, v) in o {
+                    if v.is_null() {
+                        unset.push(k.clone());
+                    } else {
+                        kept.insert(k.clone(), v.clone());
+                    }
+                }
+                props_from_json(kind, &serde_json::Value::Object(kept)).map_err(feature_err)?
+            }
+            Some(v) => props_from_json(kind, v).map_err(feature_err)?,
+        };
+        Ok(match action {
+            "add" => Self::Add(Feature { kind, id, props }),
+            "set" => Self::Set {
+                kind,
+                id,
+                props,
+                unset,
+            },
+            "remove" => Self::Remove { kind, id },
+            other => {
+                return Err(AppError::Input(format!(
+                    "action '{other}' must be add, set or remove"
+                )))
+            }
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct FeatureRequest {
     pub project: PathBuf,
@@ -1321,5 +1369,139 @@ impl AppServices {
     /// [`Self::jdk_for_in`] for this computer.
     pub fn jdk_for(&self, mc: &str) -> Result<crate::jdk::Jdk, AppError> {
         self.jdk_for_in(&crate::jdk::DetectEnv::system(), mc)
+    }
+}
+
+// ---- Mod editor (Phase 15.E) ----
+
+/// One file of a mod project, for the editor's file tree.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ModFileEntry {
+    pub path: String,
+    /// UMMP rebuilds it from the feature list; edit features instead.
+    pub generated: bool,
+}
+
+/// A text file opened in the editor, with the hash it had when opened.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModFileText {
+    pub path: String,
+    pub text: String,
+    pub sha256: String,
+    pub generated: bool,
+}
+
+/// Top-level folders that hold build output or tool caches, not the mod's source.
+const EDITOR_SKIP: [&str; 7] = [".gradle", "build", "run", ".idea", ".git", "out", "bin"];
+const EDITOR_MAX_FILES: usize = 5000;
+const EDITOR_MAX_BYTES: u64 = 1024 * 1024;
+
+impl AppServices {
+    fn editor_manifest(root: &Path) -> Result<ModManifest, AppError> {
+        ModManifest::load(root).map_err(feature_err)
+    }
+
+    /// The checked absolute path and its normalised project key (`./a`, `a\\b` → `a/b`).
+    fn editor_path(root: &Path, rel: &str) -> Result<(PathBuf, String), AppError> {
+        let path = crate::filesystem::resolve_within(root, Path::new(rel))
+            .map_err(|e| AppError::Input(format!("{rel}: {e}")))?;
+        let key = slash(path.strip_prefix(root).unwrap_or(&path));
+        Ok((path, key))
+    }
+
+    /// The source files of a mod made by UMMP, sorted, without build output.
+    pub fn mod_files(&self, root: &Path) -> Result<Vec<ModFileEntry>, AppError> {
+        let manifest = Self::editor_manifest(root)?;
+        let mut out = Vec::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir)?.flatten() {
+                let path = entry.path();
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
+                if kind.is_symlink() {
+                    continue;
+                }
+                let rel = slash(path.strip_prefix(root).unwrap_or(&path));
+                if kind.is_dir() {
+                    if !(dir == root && EDITOR_SKIP.contains(&rel.as_str())) {
+                        stack.push(path);
+                    }
+                } else if kind.is_file() {
+                    out.push(ModFileEntry {
+                        generated: manifest.generated.contains_key(&rel),
+                        path: rel,
+                    });
+                    if out.len() > EDITOR_MAX_FILES {
+                        return Err(AppError::Input(format!(
+                            "the project has more than {EDITOR_MAX_FILES} source files; open a smaller folder"
+                        )));
+                    }
+                }
+            }
+        }
+        out.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(out)
+    }
+
+    /// Opens a text file of the project for editing.
+    pub fn read_mod_file(&self, root: &Path, rel: &str) -> Result<ModFileText, AppError> {
+        let manifest = Self::editor_manifest(root)?;
+        let (path, key) = Self::editor_path(root, rel)?;
+        if std::fs::metadata(&path)?.len() > EDITOR_MAX_BYTES {
+            return Err(AppError::Input(format!(
+                "{rel} is larger than 1 MiB; open it in another editor"
+            )));
+        }
+        let bytes = std::fs::read(&path)?;
+        let sha256 = crate::feature::sha256_hex(&bytes);
+        let text = String::from_utf8(bytes)
+            .map_err(|_| AppError::Input(format!("{rel} is not a text file")))?;
+        Ok(ModFileText {
+            generated: manifest.generated.contains_key(&key),
+            path: key,
+            text,
+            sha256,
+        })
+    }
+
+    /// Saves an edited (or new) file through `MigrationEngine` after a checkpoint. Refused when
+    /// UMMP generates the file, or when it changed since it was opened (`opened_sha256`; the
+    /// hash of empty content for a new file).
+    pub fn save_mod_file(
+        &self,
+        root: &Path,
+        rel: &str,
+        text: &str,
+        opened_sha256: &str,
+    ) -> Result<(), AppError> {
+        let manifest = Self::editor_manifest(root)?;
+        let (path, key) = Self::editor_path(root, rel)?;
+        if manifest.generated.contains_key(&key) {
+            return Err(AppError::Input(format!(
+                "UMMP generates {key} from the feature list; change it with a feature instead"
+            )));
+        }
+        let current = match std::fs::read(&path) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) => return Err(e.into()),
+        };
+        if crate::feature::sha256_hex(&current) != opened_sha256 {
+            return Err(AppError::Input(format!(
+                "{key} changed on disk since it was opened; reopen it before saving"
+            )));
+        }
+        let set = EditSet {
+            edits: vec![crate::migration::FileEdit {
+                path: PathBuf::from(&key),
+                original: String::from_utf8_lossy(&current).into_owned(),
+                updated: text.to_string(),
+                replacements: Vec::new(),
+            }],
+            ..EditSet::default()
+        };
+        apply_now(root, &set)
     }
 }

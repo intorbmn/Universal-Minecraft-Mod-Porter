@@ -12,9 +12,10 @@
   import Pack from './screens/Pack.svelte';
   import PackReport from './screens/PackReport.svelte';
   import Settings from './screens/Settings.svelte';
+  import Creator from './screens/Creator.svelte';
   import type { JobView, PlanRequest, UiError } from './lib/types';
 
-  type Screen = 'home' | 'analysis' | 'target' | 'plan' | 'run' | 'report' | 'build' | 'ai' | 'pack' | 'pack-report' | 'settings';
+  type Screen = 'home' | 'analysis' | 'target' | 'plan' | 'run' | 'report' | 'build' | 'ai' | 'pack' | 'pack-report' | 'creator' | 'settings';
   let screen = $state<Screen>('home');
   let input = $state('');
   let request = $state<PlanRequest | null>(null);
@@ -113,6 +114,7 @@
     <button class:active={screen === 'target' || screen === 'plan'} disabled={!input} onclick={chooseTarget}>{t('nav.target')}</button>
     <button class:active={screen === 'ai'} disabled={!canAi} onclick={() => (screen = 'ai')}>{t('nav.ai')}</button>
     <button class:active={screen === 'pack' || screen === 'pack-report'} onclick={() => (screen = 'pack')}>{t('nav.pack')}</button>
+    <button class:active={screen === 'creator'} onclick={() => (screen = 'creator')}>{t('nav.creator')}</button>
     <button class:active={screen === 'settings'} onclick={() => (screen = 'settings')}>{t('nav.settings')}</button>
     <span class="spacer"></span>
     <select aria-label="Language" value={getLang()} onchange={(e) => setLang(e.currentTarget.value as 'vi' | 'en')}>
@@ -142,6 +144,8 @@
       <Pack onStart={startPack} />
     {:else if screen === 'pack-report' && finishedJob}
       <PackReport job={finishedJob} />
+    {:else if screen === 'creator'}
+      <Creator onBuild={openBuild} />
     {:else if screen === 'settings'}
       <Settings />
     {/if}

@@ -1,6 +1,12 @@
 // The only file that calls `invoke` (ADR 0004: the UI talks to application services only).
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  CreateModView,
+  FeatureView,
+  ModFileEntry,
+  ModFileText,
+  ModTemplatesView,
+  NewModSpec,
   Jdk,
   JdkListView,
   AnalysisView,
@@ -68,4 +74,20 @@ export const api = {
   jdkList: () => call<JdkListView>('jdk_list'),
   jdkAdd: (path: string) => call<Jdk>('jdk_add', { path }),
   jdkRemove: (path: string) => call<void>('jdk_remove', { path }),
+  modTemplates: () => call<ModTemplatesView>('mod_templates'),
+  createMod: (spec: NewModSpec) => call<CreateModView>('create_mod', { spec }),
+  featureList: (project: string) => call<FeatureView>('feature_list', { project }),
+  featureApply: (
+    project: string,
+    action: 'add' | 'set' | 'remove',
+    kind: string,
+    id: string,
+    props: Record<string, unknown> | null,
+    force: boolean,
+    dryRun: boolean,
+  ) => call<FeatureView>('feature_apply', { project, action, kind, id, props, force, dryRun }),
+  modFiles: (project: string) => call<ModFileEntry[]>('mod_files', { project }),
+  readModFile: (project: string, path: string) => call<ModFileText>('read_mod_file', { project, path }),
+  saveModFile: (project: string, path: string, text: string, openedSha256: string) =>
+    call<void>('save_mod_file', { project, path, text, openedSha256 }),
 };

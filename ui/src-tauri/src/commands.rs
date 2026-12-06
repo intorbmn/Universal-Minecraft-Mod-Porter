@@ -13,11 +13,14 @@ use ummp_core::app::views::{
     AnalysisView, JobView, PlanView, RiskLevel, RiskView, SessionView, TargetsView,
 };
 use ummp_core::app::{
-    AppError, AppServices, BuildJobRequest, JdkListView, PackRequest, PlanRequest, PortRequest,
-    Secret, Settings,
+    AppError, AppServices, BuildJobRequest, CreateModRequest, CreateModView, FeatureChange,
+    FeatureRequest, FeatureView, JdkListView, ModFileEntry, ModFileText, ModTemplatesView,
+    PackRequest, PlanRequest, PortRequest, Secret, Settings,
 };
+use ummp_core::create_mod::ModSpec;
 use ummp_core::jdk::Jdk;
 use ummp_core::modpack::plan::ModIndex;
+use ummp_core::skeleton::ModLoader;
 use uuid::Uuid;
 
 use crate::secrets::SecretStore;
@@ -149,6 +152,92 @@ pub fn jdk_add(svc: &AppServices, path: &Path) -> Result<Jdk, UiError> {
 
 pub fn jdk_remove(svc: &AppServices, path: &Path) -> Result<(), UiError> {
     Ok(svc.jdk_remove(path)?)
+}
+
+/// The new-mod form of the Creator screen.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewMod {
+    pub loader: String,
+    pub minecraft: String,
+    pub mod_id: String,
+    pub name: String,
+    pub package: String,
+    pub output: Option<std::path::PathBuf>,
+    #[serde(default)]
+    pub offline: bool,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+pub fn mod_templates(svc: &AppServices) -> ModTemplatesView {
+    svc.mod_templates()
+}
+
+pub fn create_mod(svc: &AppServices, m: NewMod) -> Result<CreateModView, UiError> {
+    let loader = m.loader.parse::<ModLoader>().map_err(AppError::Input)?;
+    let req = CreateModRequest {
+        spec: ModSpec {
+            loader,
+            minecraft: m.minecraft,
+            mod_id: m.mod_id,
+            name: m.name,
+            package: m.package,
+        },
+        output: m.output,
+        offline: m.offline,
+        dry_run: m.dry_run,
+    };
+    let lookup = |l: ModLoader, mc: &str| {
+        ummp_ai_providers::lookup(&l.to_string(), mc).map(|v| (v.loader, v.api))
+    };
+    Ok(svc.create_mod(req, &lookup)?)
+}
+
+pub fn feature_list(svc: &AppServices, project: &Path) -> Result<FeatureView, UiError> {
+    Ok(svc.feature_list(project)?)
+}
+
+#[allow(clippy::too_many_arguments)] // mirrors the invoke payload one-to-one
+pub fn feature_apply(
+    svc: &AppServices,
+    project: &Path,
+    action: &str,
+    kind: &str,
+    id: &str,
+    props: Option<&serde_json::Value>,
+    force: bool,
+    dry_run: bool,
+) -> Result<FeatureView, UiError> {
+    let change = FeatureChange::from_json(action, kind, id.to_string(), props)?;
+    Ok(svc.feature_apply(FeatureRequest {
+        project: project.to_path_buf(),
+        change,
+        force,
+        dry_run,
+    })?)
+}
+
+pub fn mod_files(svc: &AppServices, project: &Path) -> Result<Vec<ModFileEntry>, UiError> {
+    Ok(svc.mod_files(project)?)
+}
+
+pub fn read_mod_file(
+    svc: &AppServices,
+    project: &Path,
+    path: &str,
+) -> Result<ModFileText, UiError> {
+    Ok(svc.read_mod_file(project, path)?)
+}
+
+pub fn save_mod_file(
+    svc: &AppServices,
+    project: &Path,
+    path: &str,
+    text: &str,
+    opened_sha256: &str,
+) -> Result<(), UiError> {
+    Ok(svc.save_mod_file(project, path, text, opened_sha256)?)
 }
 
 pub fn save_settings(svc: &AppServices, value: Settings) -> Result<(), UiError> {
@@ -592,5 +681,70 @@ mod tests {
         assert_eq!(k(AppError::NotFound("x".into())), "not_found");
         assert_eq!(k(AppError::Cancelled), "cancelled");
         assert_eq!(k(AppError::Io(std::io::Error::other("x"))), "internal");
+    }
+
+    #[test]
+    fn creator_flow_creates_a_mod_adds_a_feature_and_edits_a_file() {
+        let d = tempdir().unwrap();
+        let svc = services(d.path());
+        let out = d.path().join("demo_widget");
+        let spec = NewMod {
+            loader: "fabric".into(),
+            minecraft: "1.20.1".into(),
+            mod_id: "demo_widget".into(),
+            name: "Demo Widget".into(),
+            package: "com.example.demowidget".into(),
+            output: Some(out.clone()),
+            offline: true,
+            dry_run: true,
+        };
+        let preview = create_mod(&svc, spec.clone()).unwrap();
+        assert!(
+            !out.join("ummp-mod.toml").exists(),
+            "a preview writes nothing"
+        );
+        assert!(preview.files.iter().any(|f| f == "ummp-mod.toml"));
+        create_mod(
+            &svc,
+            NewMod {
+                dry_run: false,
+                ..spec
+            },
+        )
+        .unwrap();
+
+        let props = serde_json::json!({ "name": "Demo Gadget" });
+        let view = feature_apply(
+            &svc,
+            &out,
+            "add",
+            "block",
+            "demo_gadget",
+            Some(&props),
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(view.features.len(), 1);
+        assert_eq!(feature_list(&svc, &out).unwrap().features.len(), 1);
+
+        let files = mod_files(&svc, &out).unwrap();
+        assert!(
+            files.iter().any(|f| f.generated),
+            "feature files are marked generated"
+        );
+        let editable = files
+            .iter()
+            .find(|f| !f.generated && f.path.starts_with("src/main/java/"))
+            .unwrap();
+        let opened = read_mod_file(&svc, &out, &editable.path).unwrap();
+        save_mod_file(&svc, &out, &editable.path, "// edited\n", &opened.sha256).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(out.join(&editable.path)).unwrap(),
+            "// edited\n"
+        );
+        let err = save_mod_file(&svc, &out, &editable.path, "x", &opened.sha256).unwrap_err();
+        assert_eq!(err.kind, "input");
+        assert!(!mod_templates(&svc).skeletons.is_empty());
     }
 }
