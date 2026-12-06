@@ -1,0 +1,17 @@
+## Forge specifics
+
+- **Descriptor:** `src/main/resources/META-INF/mods.toml`; the main class has `@Mod(MOD_ID)`.
+- **Registration:** `DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID)` (and `ITEMS`),
+  `DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID)`; `register(...)` returns a
+  `RegistryObject` (`.get()` gives the value after registration). Register the
+  `DeferredRegister`s on the mod event bus.
+- **Mod event bus:** before 1.20.5 `FMLJavaModLoadingContext.get().getModEventBus()`; from
+  1.20.5 the mod constructor receives `FMLJavaModLoadingContext context` and uses
+  `context.getModEventBus()`; from 26.1 `context.getModBusGroup()`.
+- **Game events:** before 26.1 `MinecraftForge.EVENT_BUS.addListener(...)`; from 26.1 each
+  event has a static `BUS` (`RegisterCommandsEvent.BUS.addListener(...)`).
+- **From 1.21.2** block and item properties need their registry ID:
+  `.setId(BLOCKS.key("demo_block"))`, `.setId(ITEMS.key("demo_gem"))`.
+- **Pitfalls:** calling `.get()` on a `RegistryObject` during static init crashes; use it in
+  suppliers (`() -> new BlockItem(BLOCK_X.get(), ...)`). Missing `.setId` on 1.21.2+ fails at
+  startup, not at compile time.

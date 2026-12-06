@@ -1409,12 +1409,14 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                         project,
                         change: FeatureChange::Add(Feature { kind, id, props }),
                         force,
+                        dry_run: false,
                     })
                 }
                 FeatureCmd::Set {
                     kind,
                     id,
                     set,
+                    unset,
                     project,
                     force,
                 } => {
@@ -1422,8 +1424,14 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                     let props = props(kind, &set)?;
                     services.feature_apply(FeatureRequest {
                         project,
-                        change: FeatureChange::Set { kind, id, props },
+                        change: FeatureChange::Set {
+                            kind,
+                            id,
+                            props,
+                            unset,
+                        },
                         force,
+                        dry_run: false,
                     })
                 }
                 FeatureCmd::Remove {
@@ -1437,6 +1445,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                         project,
                         change: FeatureChange::Remove { kind, id },
                         force,
+                        dry_run: false,
                     })
                 }
             }
@@ -1504,6 +1513,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 },
                 output: out,
                 offline,
+                dry_run: false,
             };
             let services = app_services(&config)?;
             let lookup = |l: ummp_core::skeleton::ModLoader, mc: &str| {
@@ -1521,7 +1531,7 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 println!("Created mod: {}", view.output);
                 println!(
                     "Loader {} ({}){}",
-                    view.loader_version,
+                    view.loader_version.as_deref().unwrap_or("?"),
                     view.version_source,
                     view.api_version
                         .as_deref()

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 15.H: MCP tools `ummp_mod_templates`, `ummp_mod_guide`, `ummp_create_mod`, `ummp_features` and `ummp_feature` let Claude Code and Codex create and extend mods through UMMP (preview unless `approve=true`). Version-exact knowledge guides are generated from the CI-built templates (ADR 0028). Client guides: `docs/agents/claude-code.md`, `docs/agents/codex.md`.
+- Approved MCP writes must carry the preview's `plan_token` and are refused if the plan changed. `ummp feature set --unset KEY` (MCP: `null`) resets a property to its default.
+
+### Fixed
+- `ummp-mod.toml` `generated` keys with Windows backslashes are normalised on load; wrong-typed colour and choice values name the type; create previews no longer show placeholder versions.
+
+### Added
 - Phase 15.B: `ummp feature add|set|remove|list` adds blocks, items (stack size, durability, rarity, fire resistance), recipes (shaped, shapeless), creative tabs and commands to a mod made by `ummp new` (ADR 0027). The feature list lives in `ummp-mod.toml`; UMMP rebuilds the files it generated and refuses to overwrite or delete hand-edited ones without `--force`.
 - `Skeleton build` workflow builds every feature era with all five features.
 

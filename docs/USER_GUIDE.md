@@ -184,3 +184,8 @@ sh gradlew build
 Every property and its limits are in [CLI.md](CLI.md). If a command says a generated file was
 edited by hand, move your change into your own class, or run it again with `--force` to replace
 the file.
+
+## 13. Make mods with Claude Code or Codex
+Connect UMMP's MCP server to your coding agent and ask it for a mod; it creates the project
+and features through UMMP and asks you to approve each write. Setup and example prompts:
+[Claude Code](agents/claude-code.md), [Codex](agents/codex.md).

@@ -43,7 +43,25 @@ Acceptance and evidence:
 - Mutation checks: stack-size bound, 1.21 recipe folder, hash comparison, list parsing — each
   turned its tests red.
 
-Next: the user chooses (desktop form, MCP tools 15.H, textures 15.I, or 1.12–1.19).
+### 15.H Create mods from Claude Code and Codex — COMPLETED (automated; manual client check pending)
+Design: `docs/superpowers/specs/2026-12-02-phase15h-mcp-mod-creator-design.md`; plan:
+`docs/superpowers/plans/2026-12-02-phase15h-mcp-mod-creator.md`; ADR 0028.
+
+Acceptance and evidence:
+- MCP stdio test `cli/tests/mcp_mod_creator.rs`: the five tools are listed; templates and a
+  guide are returned; create and feature previews write nothing; approved calls write;
+  output or project outside `allowed_roots` (including `..`) is refused; invalid props fail.
+- Guides: `core/tests/feature_guide.rs` checks every feature era's guide contains the Java
+  version, the rendered example `Content` class verbatim and the right data folder.
+- Previews: `core/tests/feature_apply.rs` (`dry_run_writes_nothing_and_lists_files`,
+  `create_preview_writes_nothing`, `templates_view_lists_eras_and_properties`,
+  `props_from_json_types_and_errors`).
+- Mutation checks: create gate (`dry_run` forced off) → stdio test red; feature dry run
+  ignored → test red; guide without the example class → guide test red.
+- Pending (user): create and build a small mod from Claude Code and from Codex
+  (`docs/agents/`).
+
+Next: 15.C JDK manager, 15.D build in the app, 15.E Mod Creator screen.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

@@ -183,3 +183,8 @@ sh gradlew build
 ```
 Mọi thuộc tính và giới hạn của chúng có trong [CLI.md](CLI.md). Nếu lệnh báo một file sinh ra
 đã bị sửa tay, hãy chuyển phần sửa sang class của bạn, hoặc chạy lại với `--force` để thay file đó.
+
+## 13. Làm mod bằng Claude Code hoặc Codex
+Kết nối MCP server của UMMP với trợ lý lập trình rồi nhờ nó làm mod; nó tạo project và tính
+năng qua UMMP và hỏi bạn duyệt mỗi lần ghi file. Cách cài và câu lệnh mẫu:
+[Claude Code](agents/claude-code.md), [Codex](agents/codex.md).

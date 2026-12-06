@@ -9,6 +9,8 @@
 - [Command line](CLI.md)
 - [REST API](API.md)
 - [MCP server](MCP.md)
+  - [Claude Code: make mods](agents/claude-code.md)
+  - [Codex: make mods](agents/codex.md)
 
 # Extend it
 
@@ -75,3 +77,4 @@
   - [Issue reporting and privacy](decisions/0025-report-issue-privacy.md)
   - [Mod skeletons as bundled data](decisions/0026-mod-skeletons.md)
   - [Feature templates and owned generated files](decisions/0027-feature-templates.md)
+  - [Mod creation over MCP with generated knowledge guides](decisions/0028-mcp-mod-creator.md)

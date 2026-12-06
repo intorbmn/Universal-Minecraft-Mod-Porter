@@ -1,6 +1,7 @@
 //! Phase 15.B feature templates: the `ummp-mod.toml` manifest, validation and rendering
 //! (ADR 0027). The manifest is the source of truth; generated files are rebuilt from it.
 
+pub mod guide;
 pub mod png;
 pub mod render;
 
@@ -118,7 +119,14 @@ impl ModManifest {
             }
             Err(e) => return Err(e.into()),
         };
-        toml::from_str(&text).map_err(|e| FeatureError::Parse(e.to_string()))
+        let mut m: Self = toml::from_str(&text).map_err(|e| FeatureError::Parse(e.to_string()))?;
+        // A manifest written on Windows by another tool may use backslashes.
+        m.generated = m
+            .generated
+            .into_iter()
+            .map(|(k, v)| (k.replace('\\', "/"), v))
+            .collect();
+        Ok(m)
     }
 
     #[must_use]
@@ -135,18 +143,22 @@ impl ModManifest {
 
 // ---- property table ----
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PropSpec {
     #[serde(rename = "type")]
     ty: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     max: Option<f64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     max_from: Vec<(String, f64)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     max_len: Option<usize>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     values: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     default: Option<Value>,
     #[serde(default)]
     required: bool,
@@ -269,7 +281,9 @@ fn check_value(m: &ModManifest, spec: &PropSpec, v: &Value) -> Result<(), String
             Ok(())
         }
         "color" => {
-            let s = v.as_str().unwrap_or_default();
+            let s = v
+                .as_str()
+                .ok_or_else(|| format!("expected a colour like #a0b1c2, got {}", type_name(v)))?;
             let hex = s.strip_prefix('#').unwrap_or_default();
             if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
                 Ok(())
@@ -278,7 +292,13 @@ fn check_value(m: &ModManifest, spec: &PropSpec, v: &Value) -> Result<(), String
             }
         }
         "enum" => {
-            let s = v.as_str().unwrap_or_default();
+            let s = v.as_str().ok_or_else(|| {
+                format!(
+                    "expected one of {}, got {}",
+                    spec.values.join(", "),
+                    type_name(v)
+                )
+            })?;
             if spec.values.iter().any(|x| x == s) {
                 Ok(())
             } else {
@@ -772,4 +792,58 @@ pub fn parse_set(
         out.insert(key.to_string(), value);
     }
     Ok(out)
+}
+
+/// Every feature kind's properties (type, bounds, default), as JSON for tools and UIs.
+#[must_use]
+pub fn property_specs() -> serde_json::Value {
+    serde_json::to_value(props_table()).expect("property table serializes")
+}
+
+/// Converts a JSON object of properties (from MCP or a UI) into manifest values.
+pub fn props_from_json(
+    kind: FeatureKind,
+    v: &serde_json::Value,
+) -> Result<BTreeMap<String, Value>, FeatureError> {
+    let bad = |reason: String| FeatureError::Invalid {
+        feature: kind.to_string(),
+        reason,
+    };
+    let obj = v
+        .as_object()
+        .ok_or_else(|| bad("props must be a JSON object".into()))?;
+    obj.iter()
+        .map(|(k, x)| {
+            Value::try_from(x)
+                .map(|t| (k.clone(), t))
+                .map_err(|_| bad(format!("{k}: null or unsupported value")))
+        })
+        .collect()
+}
+
+/// A short hash of an edit plan (paths and new contents), so a caller can check that what it
+/// applies is what it previewed.
+#[must_use]
+pub fn plan_token(set: &crate::migration::EditSet, salt: &str) -> String {
+    use sha2::Digest;
+    let mut h = sha2::Sha256::new();
+    h.update(salt.as_bytes());
+    let mut parts: Vec<(String, &[u8], u8)> = Vec::new();
+    for e in &set.edits {
+        parts.push((slash_path(&e.path), e.updated.as_bytes(), 0));
+    }
+    for c in &set.creates {
+        parts.push((slash_path(&c.path), &c.bytes, 1));
+    }
+    for d in &set.deletes {
+        parts.push((slash_path(d), &[], 2));
+    }
+    parts.sort();
+    for (p, bytes, kind) in parts {
+        h.update([kind]);
+        h.update(p.as_bytes());
+        h.update([0]);
+        h.update(sha2::Sha256::digest(bytes));
+    }
+    format!("{:x}", h.finalize())
 }

@@ -163,6 +163,8 @@ pub struct CreateModRequest {
     pub output: Option<PathBuf>,
     /// Skip the online lookup and use the bundled version table.
     pub offline: bool,
+    /// Validate and list the files only: no lookup, nothing written.
+    pub dry_run: bool,
 }
 
 /// What `create_mod` wrote.
@@ -170,13 +172,16 @@ pub struct CreateModRequest {
 pub struct CreateModView {
     pub output: String,
     pub files: Vec<String>,
-    pub loader_version: String,
+    /// `None` in a preview when the version is looked up only at create time.
+    pub loader_version: Option<String>,
     pub api_version: Option<String>,
     /// `online`, or `fallback <table date>`.
     pub version_source: String,
     /// Why the online lookup was not used, when it was skipped or failed.
     pub online_note: Option<String>,
     pub java: u32,
+    /// Hash of the planned writes; see `feature::plan_token`.
+    pub plan_token: String,
 }
 
 /// Online loader version lookup, injected by the caller (`providers` depends on `core`).
@@ -665,6 +670,35 @@ impl AppServices {
             )));
         }
 
+        if req.dry_run {
+            // No network and no writes: bundled versions, or a placeholder decided at create time.
+            let known = fallback_versions(spec.loader, &spec.minecraft);
+            // Any valid token works for listing files; the real version is looked up on create.
+            let versions = known.clone().unwrap_or_else(|| ResolvedVersions {
+                loader: "0".into(),
+                api: Some("0".into()),
+                source: VersionSource::Online,
+            });
+            let set = plan_mod(&spec, &versions).map_err(input_err)?;
+            let mut files: Vec<String> = set
+                .edits
+                .iter()
+                .map(|e| slash(&e.path))
+                .chain(set.creates.iter().map(|c| slash(&c.path)))
+                .collect();
+            files.sort();
+            let plan_token = create_token(&output, &spec, &files);
+            return Ok(CreateModView {
+                output: slash(&output),
+                files,
+                loader_version: known.as_ref().map(|v| v.loader.clone()),
+                api_version: known.and_then(|v| v.api),
+                version_source: "preview".into(),
+                online_note: None,
+                java: era.java,
+                plan_token,
+            });
+        }
         let online = if req.offline {
             Err("offline requested".to_string())
         } else {
@@ -713,10 +747,11 @@ impl AppServices {
             .chain(set.creates.iter().map(|c| slash(&c.path)))
             .collect();
         files.sort();
+        let plan_token = create_token(&output, &spec, &files);
         Ok(CreateModView {
             output: slash(&output),
             files,
-            loader_version: versions.loader,
+            loader_version: Some(versions.loader),
             api_version: versions.api,
             version_source: match versions.source {
                 VersionSource::Online => "online".into(),
@@ -724,6 +759,7 @@ impl AppServices {
             },
             online_note,
             java: era.java,
+            plan_token,
         })
     }
 
@@ -915,6 +951,8 @@ pub enum FeatureChange {
         kind: FeatureKind,
         id: String,
         props: BTreeMap<String, toml::Value>,
+        /// Properties to drop so they fall back to their default.
+        unset: Vec<String>,
     },
     Remove {
         kind: FeatureKind,
@@ -928,6 +966,8 @@ pub struct FeatureRequest {
     pub change: FeatureChange,
     /// Overwrite or delete generated files that were edited by hand.
     pub force: bool,
+    /// Plan and report the writes without applying them.
+    pub dry_run: bool,
 }
 
 /// The feature list of a mod, with defaults filled in, and what the last change wrote.
@@ -939,6 +979,27 @@ pub struct FeatureView {
     pub features: Vec<Feature>,
     pub written: Vec<String>,
     pub deleted: Vec<String>,
+    /// Hash of the planned writes (empty for a plain list); see `feature::plan_token`.
+    pub plan_token: String,
+}
+
+/// Binds a create preview to the approved call: output, spec and file list (the loader
+/// version is looked up only when creating, so it is not part of the token).
+fn create_token(output: &Path, spec: &crate::create_mod::ModSpec, files: &[String]) -> String {
+    let mut text = format!(
+        "{}\n{}\n{}\n{}\n{}\n{}\n",
+        slash(output),
+        spec.loader,
+        spec.minecraft,
+        spec.mod_id,
+        spec.name,
+        spec.package
+    );
+    for f in files {
+        text.push_str(f);
+        text.push('\n');
+    }
+    crate::feature::sha256_hex(text.as_bytes())
 }
 
 fn feature_view(root: &Path, m: &ModManifest, set: Option<&EditSet>) -> FeatureView {
@@ -964,6 +1025,7 @@ fn feature_view(root: &Path, m: &ModManifest, set: Option<&EditSet>) -> FeatureV
         features: m.features.iter().map(|f| with_defaults(m, f)).collect(),
         written,
         deleted,
+        plan_token: set.map_or_else(String::new, |s| crate::feature::plan_token(s, &slash(root))),
     }
 }
 
@@ -993,13 +1055,21 @@ impl AppServices {
                 }
                 new.features.push(f);
             }
-            FeatureChange::Set { kind, id, props } => {
+            FeatureChange::Set {
+                kind,
+                id,
+                props,
+                unset,
+            } => {
                 let f = new
                     .features
                     .iter_mut()
                     .find(|f| f.kind == kind && f.id == id)
                     .ok_or_else(|| AppError::Input(format!("{kind} {id} does not exist")))?;
                 f.props.extend(props);
+                for k in unset {
+                    f.props.remove(&k);
+                }
             }
             FeatureChange::Remove { kind, id } => {
                 if new.find(kind, &id).is_none() {
@@ -1015,9 +1085,65 @@ impl AppServices {
                 new.features.retain(|f| !(f.kind == kind && f.id == id));
             }
         }
+        let preview = new.clone();
         let set = plan_regeneration(root, &old, new, req.force).map_err(feature_err)?;
+        if req.dry_run {
+            return Ok(feature_view(root, &preview, Some(&set)));
+        }
         apply_now(root, &set)?;
         let m = ModManifest::load(root).map_err(feature_err)?;
         Ok(feature_view(root, &m, Some(&set)))
+    }
+}
+
+/// One skeleton era, as listed for tools and UIs.
+#[derive(Debug, Clone, Serialize)]
+pub struct SkeletonEraView {
+    pub id: String,
+    pub loader: String,
+    pub from: String,
+    pub java: u32,
+}
+
+/// One feature era, as listed for tools and UIs.
+#[derive(Debug, Clone, Serialize)]
+pub struct FeatureEraView {
+    pub id: String,
+    pub loader: String,
+    pub from: String,
+}
+
+/// What `ummp new` and `ummp feature` support: eras and every feature's properties.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModTemplatesView {
+    pub skeletons: Vec<SkeletonEraView>,
+    pub feature_eras: Vec<FeatureEraView>,
+    pub features: serde_json::Value,
+}
+
+impl AppServices {
+    /// Supported loaders, versions and feature properties (read-only).
+    #[must_use]
+    pub fn mod_templates(&self) -> ModTemplatesView {
+        ModTemplatesView {
+            skeletons: crate::skeleton::eras()
+                .iter()
+                .map(|e| SkeletonEraView {
+                    id: e.id.clone(),
+                    loader: e.loader.to_string(),
+                    from: e.min_mc.clone(),
+                    java: e.java,
+                })
+                .collect(),
+            feature_eras: crate::feature::render::feature_eras()
+                .iter()
+                .map(|e| FeatureEraView {
+                    id: e.id.clone(),
+                    loader: e.loader.to_string(),
+                    from: e.min_mc.clone(),
+                })
+                .collect(),
+            features: crate::feature::property_specs(),
+        }
     }
 }

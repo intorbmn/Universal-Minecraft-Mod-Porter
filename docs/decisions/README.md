@@ -35,3 +35,4 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0025](0025-report-issue-privacy.md) | Issue reporting and privacy | Accepted |
 | [0026](0026-mod-skeletons.md) | Mod skeletons as bundled data | Accepted (NeoForge era from 1.20.4, see 0027) |
 | [0027](0027-feature-templates.md) | Feature templates and owned generated files | Accepted |
+| [0028](0028-mcp-mod-creator.md) | Mod creation over MCP with generated knowledge guides | Accepted |
