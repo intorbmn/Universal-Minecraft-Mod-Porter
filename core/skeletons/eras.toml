@@ -5,6 +5,16 @@
 
 # Forge 1.17-1.19.4 (Phase 15.G): ForgeGradle 6 on JDK 17, compiled for the version's Java.
 [[era]]
+id = "forge-1.16"
+loader = "forge"
+min_mc = "1.16"
+java = 17
+release = 8
+gradle = "8.8"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-legacy"
+
+[[era]]
 id = "forge-1.17"
 loader = "forge"
 min_mc = "1.17"

@@ -253,7 +253,9 @@ mod tests {
                 (id, 17, release)
             );
         }
-        assert!(era_for(ModLoader::Forge, "1.16.5").is_none());
+        let era = era_for(ModLoader::Forge, "1.16.5").unwrap();
+        assert_eq!((era.id.as_str(), era.java_release()), ("forge-1.16", 8));
+        assert!(era_for(ModLoader::Forge, "1.15.2").is_none());
         assert!(era_for(ModLoader::Fabric, "1.11.2").is_none());
         assert!(era_for(ModLoader::NeoForge, "1.20.1").is_none());
     }
