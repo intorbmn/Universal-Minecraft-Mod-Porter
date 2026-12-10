@@ -176,7 +176,8 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 
 ## Mod Creator (Phase 15.A)
 - `ummp new` makes an empty mod only: no blocks, items, recipes, creative tabs or commands yet (15.B onwards). No UI or MCP tool for it yet.
-- Forge and Fabric from Minecraft 1.16, NeoForge from 1.20.4. 1.12–1.15 are planned (15.G); 1.11 and older are out of scope. Building 1.16–1.19 mods needs JDK 17 even though the mod compiles for Java 8/16.
+- Forge and Fabric from Minecraft 1.14.4, NeoForge from 1.20.4. 1.12.2–1.14.3 are planned (15.G); 1.11 and older are out of scope. Building 1.14–1.19 mods needs JDK 17 even though the mod compiles for Java 8/16; Forge 1.14–1.17 builds also download the old JDK on first use.
+- On 1.14.4–1.15.2 items cannot be fire resistant, and Fabric blocks there have no "requires tool"; setting those properties is refused.
 - Loader versions are looked up online (10 s timeout). The bundled fallback table (`core/skeletons/versions.toml`) is dated, can be stale and covers fewer Minecraft versions; the CLI says when and why it was used. Every entry is built offline by the `Skeleton build` workflow.
 - The skeleton build check uses one Minecraft version per era; other patch versions in the same era are not built in CI.
 - `gradlew` is written without the executable bit. Run `sh gradlew build` (or `gradlew.bat build` on Windows).
