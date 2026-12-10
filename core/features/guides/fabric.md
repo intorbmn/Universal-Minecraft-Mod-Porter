@@ -5,6 +5,11 @@
 - **Mappings:** UMMP mods use Mojang names (`BuiltInRegistries`, `Item.Properties`,
   `BlockBehaviour.Properties`); from 26.1 the game is unobfuscated and needs no mappings.
   Yarn names from older tutorials (`Registries.ITEM`, `Item.Settings`) do not compile here.
+- **Before 1.19.3:** registries are `Registry.BLOCK` / `Registry.ITEM`, creative tabs use
+  `FabricItemGroupBuilder`, block properties start with `Properties.of(Material.STONE)`.
+  Before 1.19 text is `new TextComponent(...)` and commands use the v1
+  `CommandRegistrationCallback` with `(dispatcher, dedicated)`. 1.16.x compiles for Java 8:
+  no `var`, records or pattern matching.
 - **Registration:** `Registry.register(BuiltInRegistries.BLOCK, id, new Block(props))` in
   static fields of a class that `onInitialize()` touches. From 1.21.2 properties need
   `.setId(ResourceKey.create(Registries.BLOCK, id))` (and `Registries.ITEM` for items).

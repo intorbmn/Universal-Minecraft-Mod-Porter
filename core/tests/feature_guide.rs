@@ -24,7 +24,8 @@ fn guide_matches_rendered_example_per_era() {
             "{}: example content class differs from render",
             era.id
         );
-        let recipe_dir = if mc.starts_with("1.20") {
+        let older = mc.starts_with("1.1") && !mc.starts_with("1.1.");
+        let recipe_dir = if mc.starts_with("1.20") || older {
             "/recipes/"
         } else {
             "/recipe/"
@@ -59,5 +60,9 @@ fn guide_refuses_unsupported_versions() {
         .unwrap_err()
         .to_string();
     assert!(e.contains("1.20.4"), "{e}");
-    assert!(mod_guide(ModLoader::Fabric, "1.19.4").is_err());
+    assert!(mod_guide(ModLoader::Fabric, "1.15.2").is_err());
+    // Phase 15.G: 1.16.5 is supported and states its Java 8 target.
+    assert!(mod_guide(ModLoader::Fabric, "1.16.5")
+        .unwrap()
+        .contains("compile for **Java 8**"));
 }

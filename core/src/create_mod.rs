@@ -246,6 +246,7 @@ pub fn plan_mod(spec: &ModSpec, versions: &ResolvedVersions) -> Result<EditSet, 
         ("api_version", api),
         ("gradle_version", era.gradle.clone()),
         ("java_version", era.java.to_string()),
+        ("java_release", era.java_release().to_string()),
         ("plugin_version", era.plugin_version.clone()),
     ]
     .into_iter()
