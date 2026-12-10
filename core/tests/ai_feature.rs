@@ -245,7 +245,7 @@ fn realistic_fabric_feature_applies_to_a_real_mod() {
     let model = format!("{assets}/models/block/speed_pad.json");
     let item_model = format!("{assets}/models/item/speed_pad.json");
     let proposal = json!({"edits": [
-        e(&block, "", r#"package com.example.demowidget.block;
+        e(&block, "", r"package com.example.demowidget.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -270,7 +270,7 @@ public class SpeedPadBlock extends Block {
         super.stepOn(level, pos, state, entity);
     }
 }
-"#),
+"),
         e(&blocks, "", r#"package com.example.demowidget.block;
 
 import com.example.demowidget.DemoWidget;
