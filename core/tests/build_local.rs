@@ -154,7 +154,17 @@ fn chosen_java_home_is_used_and_jars_are_listed() {
     req.stages = vec![Stage::Build];
     req.java = Some(21);
     req.java_home = Some(jdk.clone());
-    let o = backend.run(&req).unwrap();
+    // A script written by this test can be briefly "busy" while another test thread forks.
+    let o = (0..5)
+        .find_map(|_| match backend.run(&req) {
+            Err(e) if format!("{e:?}").contains("ExecutableFileBusy") => {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                None
+            }
+            other => Some(other),
+        })
+        .unwrap()
+        .unwrap();
     assert_eq!(o.stages[0].status, StageStatus::Passed, "{o:#?}");
     let used = std::fs::read_to_string(o.workdir.join("java_home.txt")).unwrap();
     assert_eq!(used.trim(), jdk.to_string_lossy());
