@@ -9,6 +9,8 @@ on:
       - "core/skeletons/**"
       - "core/features/**"
       - "core/src/feature/**"
+      - "core/src/ai/**"
+      - "core/tests/ai_feature.rs"
       - "scripts/skeleton-build.sh"
       - ".github/workflows/skeleton-build.yml"
 
@@ -170,3 +172,27 @@ jobs:
           java-version: ${{ matrix.java }}
       - name: Create the mod, add every feature, build
         run: sh scripts/skeleton-build.sh "${{ matrix.loader }}" "${{ matrix.mc }}" features
+
+  ai-feature:
+    # A feature written through the AI pipeline (15.F) must compile: the realistic reply in
+    # core/tests/ai_feature.rs is applied to a real Fabric 1.21.1 mod, then built.
+    name: AI feature (Fabric MC 1.21.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Apply the AI-written feature
+        run: |
+          UMMP_AI_MOD_OUT="$RUNNER_TEMP/ai-mod" cargo test --locked -p ummp-core --test ai_feature \
+            realistic_fabric_feature_applies_to_a_real_mod -- --exact
+      - name: Build the mod
+        working-directory: ${{ runner.temp }}/ai-mod
+        run: |
+          sh gradlew build --no-daemon --stacktrace
+          ls build/libs/*.jar

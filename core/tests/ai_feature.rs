@@ -193,3 +193,160 @@ fn nothing_is_written_without_approval() {
         "both files were offered for approval"
     );
 }
+
+/// End to end on a real Fabric 1.21.1 mod made by UMMP: the reply is what a model would send
+/// for "a block that gives speed when walked on" (Mojang names for 1.21.1). With
+/// `UMMP_AI_MOD_OUT` set, the mod is kept there so CI can build it with Gradle
+/// (`.github/workflows/skeleton-build.yml`, job `ai-feature`).
+#[test]
+fn realistic_fabric_feature_applies_to_a_real_mod() {
+    use ummp_core::app::CreateModRequest;
+    use ummp_core::create_mod::ModSpec;
+    use ummp_core::feature::guide::mod_guide;
+    use ummp_core::feature::ModManifest;
+    use ummp_core::skeleton::ModLoader;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let out = std::env::var_os("UMMP_AI_MOD_OUT")
+        .map_or_else(|| tmp.path().join("demo_widget"), std::path::PathBuf::from);
+    let data = tempfile::tempdir().unwrap();
+    let svc =
+        ummp_core::app::AppServices::open(ummp_core::app::Settings::new(data.path().join("data")))
+            .unwrap();
+    let lookup = |_: ModLoader, _: &str| -> Result<(String, Option<String>), String> {
+        Err("offline".into())
+    };
+    svc.create_mod(
+        CreateModRequest {
+            spec: ModSpec {
+                loader: ModLoader::Fabric,
+                minecraft: "1.21.1".into(),
+                mod_id: "demo_widget".into(),
+                name: "Demo Widget".into(),
+                package: "com.example.demowidget".into(),
+            },
+            output: Some(out.clone()),
+            offline: true,
+            dry_run: false,
+        },
+        &lookup,
+    )
+    .unwrap();
+    let manifest = ModManifest::load(&out).unwrap();
+    let readonly: BTreeSet<String> = manifest.generated.keys().cloned().collect();
+    let guide = mod_guide(manifest.loader, &manifest.minecraft).unwrap();
+
+    let pkg = "src/main/java/com/example/demowidget";
+    let block = format!("{pkg}/block/SpeedPadBlock.java");
+    let blocks = format!("{pkg}/block/ModBlocks.java");
+    let main = format!("{pkg}/DemoWidget.java");
+    let assets = "src/main/resources/assets/demo_widget";
+    let state = format!("{assets}/blockstates/speed_pad.json");
+    let model = format!("{assets}/models/block/speed_pad.json");
+    let item_model = format!("{assets}/models/item/speed_pad.json");
+    let proposal = json!({"edits": [
+        e(&block, "", r#"package com.example.demowidget.block;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Gives Speed II for three seconds to anything alive that walks on it. */
+public class SpeedPadBlock extends Block {
+    public SpeedPadBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        if (!level.isClientSide && entity instanceof LivingEntity living) {
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1));
+        }
+        super.stepOn(level, pos, state, entity);
+    }
+}
+"#),
+        e(&blocks, "", r#"package com.example.demowidget.block;
+
+import com.example.demowidget.DemoWidget;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+public final class ModBlocks {
+    public static final ResourceLocation SPEED_PAD_ID =
+            ResourceLocation.fromNamespaceAndPath(DemoWidget.MOD_ID, "speed_pad");
+    public static final Block SPEED_PAD = new SpeedPadBlock(
+            BlockBehaviour.Properties.of().strength(1.5f).requiresCorrectToolForDrops());
+
+    private ModBlocks() {}
+
+    public static void register() {
+        Registry.register(BuiltInRegistries.BLOCK, SPEED_PAD_ID, SPEED_PAD);
+        Registry.register(BuiltInRegistries.ITEM, SPEED_PAD_ID, new BlockItem(SPEED_PAD, new Item.Properties()));
+    }
+}
+"#),
+        e(&main, "        DemoWidgetContent.register();\n",
+          "        DemoWidgetContent.register();\n        com.example.demowidget.block.ModBlocks.register();\n"),
+        e(&state, "", "{\n  \"variants\": {\n    \"\": { \"model\": \"demo_widget:block/speed_pad\" }\n  }\n}\n"),
+        e(&model, "", "{\n  \"parent\": \"minecraft:block/cube_all\",\n  \"textures\": { \"all\": \"minecraft:block/gold_block\" }\n}\n"),
+        e(&item_model, "", "{\n  \"parent\": \"demo_widget:block/speed_pad\"\n}\n"),
+    ], "notes": ["The pad uses the gold block texture; add your own texture later."]});
+    let paths = [&block, &blocks, &main, &state, &model, &item_model];
+    let review = json!({"verdicts": paths.iter().map(|p| json!({"path": p, "approve": true, "concerns": []})).collect::<Vec<_>>()});
+
+    let provider = Scripted {
+        replies: Mutex::new(VecDeque::from([proposal, review])),
+        prompts: Mutex::default(),
+    };
+    let snaps = tempfile::tempdir().unwrap();
+    let p = DefaultProjectManager.open(&out).unwrap();
+    let engine = MigrationEngine::default();
+    let mut store = CheckpointStore::new();
+    let mut orch = Orchestrator::new(
+        &provider,
+        AiConfig {
+            retry_backoff_ms: 0,
+            ..AiConfig::default()
+        },
+        AuditLog::new(None),
+    );
+    let report = orch
+        .write_feature(
+            "a block that gives speed when walked on",
+            &guide,
+            &readonly,
+            &mut Yes,
+            &mut ApplyTarget {
+                project: &p,
+                engine: &engine,
+                store: &mut store,
+                snapshot_root: snaps.path(),
+            },
+        )
+        .unwrap();
+
+    assert!(report.rejected.is_empty(), "{:?}", report.rejected);
+    assert_eq!(report.applied.len(), 6);
+    assert!(fs::read_to_string(out.join(&main))
+        .unwrap()
+        .contains("ModBlocks.register();"));
+    assert!(fs::read_to_string(out.join(&block))
+        .unwrap()
+        .contains("MobEffects.MOVEMENT_SPEED"));
+    // The model was given the guide for this exact loader and version.
+    assert!(provider.prompts.lock().unwrap()[0].contains(&guide));
+    // UMMP's own files are untouched: a template feature added later still works.
+    let lang = out.join("src/main/resources/assets/demo_widget/lang/en_us.json");
+    assert!(readonly.iter().any(|r| out.join(r) == lang));
+}
