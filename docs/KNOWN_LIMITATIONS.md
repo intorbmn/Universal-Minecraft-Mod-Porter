@@ -176,7 +176,7 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 
 ## Mod Creator (Phase 15.A)
 - `ummp new` makes an empty mod only: no blocks, items, recipes, creative tabs or commands yet (15.B onwards). No UI or MCP tool for it yet.
-- Minecraft 1.20 and newer only. 1.12–1.19 are planned; 1.11 and older are out of scope.
+- Forge and Fabric from Minecraft 1.16, NeoForge from 1.20.4. 1.12–1.15 are planned (15.G); 1.11 and older are out of scope. Building 1.16–1.19 mods needs JDK 17 even though the mod compiles for Java 8/16.
 - Loader versions are looked up online (10 s timeout). The bundled fallback table (`core/skeletons/versions.toml`) is dated, can be stale and covers fewer Minecraft versions; the CLI says when and why it was used. Every entry is built offline by the `Skeleton build` workflow.
 - The skeleton build check uses one Minecraft version per era; other patch versions in the same era are not built in CI.
 - `gradlew` is written without the executable bit. Run `sh gradlew build` (or `gradlew.bat build` on Windows).
@@ -189,7 +189,7 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - Generated files (`<Main>Content.java`, lang, models, recipes, loot tables, the pickaxe tag) belong to UMMP: edits there are refused unless `--force`, which replaces them. Put your own code in your own classes.
 - IDs cannot be renamed (remove and add). Creative tabs show only this mod's blocks and items.
 - Mods made before 15.B (no `ummp-mod.toml`) are not adopted; recreate them with `ummp new`.
-- NeoForge starts at Minecraft 1.20.4. CI builds one or two Minecraft versions per feature era.
+- NeoForge starts at Minecraft 1.20.4. CI builds one or two Minecraft versions per feature era. Before 1.20 every generated block uses `Material.STONE`.
 - Commands reply with fixed text; arguments and logic are not generated.
 - No desktop form or MCP tools for features yet (CLI only).
 - Changing `loader` or `minecraft` in `ummp-mod.toml` by hand regenerates the feature files for the new version but leaves `build.gradle` and the loader descriptor as they were; create a new mod with `ummp new` instead.
