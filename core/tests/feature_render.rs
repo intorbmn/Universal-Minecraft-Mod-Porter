@@ -344,7 +344,7 @@ fn properties_missing_on_old_versions_are_refused_by_name() {
     let lit = content(&manifest(ModLoader::Fabric, "1.15.2", &block("light = 7")));
     // Mojang's lightLevel(int) is protected on 1.14-1.15; Fabric API's settings builder is not.
     assert!(
-        lit.contains("FabricBlockSettings.of(Material.STONE).strength(1.5F, 6.0F).lightLevel(7).build()"),
+        lit.contains("FabricBlockSettings.of(Material.STONE).strength(1.5F, 6.0F).lightLevel(7)"),
         "{lit}"
     );
     // Forge 1.14-1.15 has its own harvest-tool property.

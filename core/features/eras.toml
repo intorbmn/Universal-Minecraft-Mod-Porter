@@ -891,7 +891,7 @@ command = '''
                 return 1;
             }));
 '''
-block_props = "FabricBlockSettings.of(Material.STONE){{block_set_id}}{{chain}}.build()"
+block_props = "FabricBlockSettings.of(Material.STONE){{block_set_id}}{{chain}}"
 light_chain = ".lightLevel({{light}})"
 tool_chain = ""
 fire_chain = ""

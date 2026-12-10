@@ -5,7 +5,7 @@
 - **Mappings:** UMMP mods use Mojang names (`BuiltInRegistries`, `Item.Properties`,
   `BlockBehaviour.Properties`); from 26.1 the game is unobfuscated and needs no mappings.
   Yarn names from older tutorials (`Registries.ITEM`, `Item.Settings`) do not compile here.
-- **1.14.4-1.15.2:** `FabricBlockSettings.of(Material.STONE)...build()` (Mojang's
+- **1.14.4-1.15.2:** `FabricBlockSettings.of(Material.STONE)` (Mojang's
   `lightLevel(int)` is protected there), `.lightLevel(n)` (an int),
   commands through `CommandRegistry.INSTANCE.register(false, dispatcher -> ...)`; there is no
   `requiresCorrectToolForDrops()` or `fireResistant()`.
