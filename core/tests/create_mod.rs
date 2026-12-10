@@ -86,7 +86,7 @@ fn name_rules() {
 #[test]
 fn unsupported_versions_refused() {
     for (loader, mc) in [
-        (ModLoader::Forge, "1.15.2"),
+        (ModLoader::Forge, "1.13.2"),
         (ModLoader::Fabric, "1.11.2"),
         (ModLoader::NeoForge, "1.20.1"),
         (ModLoader::Fabric, "not-a-version"),

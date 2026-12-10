@@ -201,36 +201,118 @@ fn flag(f: &Feature, k: &str) -> bool {
     prop(f, k).and_then(Value::as_bool).unwrap_or_default()
 }
 
-fn block_chain(f: &Feature) -> String {
-    let mut c = format!(
-        ".strength({:?}F, {:?}F)",
-        float(f, "hardness"),
-        float(f, "resistance")
-    );
-    if int(f, "light") > 0 {
-        let _ = write!(c, ".lightLevel(state -> {})", int(f, "light"));
+/// Property chains an era may replace (Phase 15.G): (template key, property, default).
+/// An empty template means the Minecraft version has no such property.
+const CHAINS: [(&str, &str, &str); 7] = [
+    (
+        "strength_chain",
+        "hardness",
+        ".strength({{hardness}}F, {{resistance}}F)",
+    ),
+    ("light_chain", "light", ".lightLevel(state -> {{light}})"),
+    (
+        "tool_chain",
+        "requires_tool",
+        ".requiresCorrectToolForDrops()",
+    ),
+    (
+        "durability_chain",
+        "durability",
+        ".durability({{durability}})",
+    ),
+    ("stack_chain", "stack_size", ".stacksTo({{stack_size}})"),
+    ("rarity_chain", "rarity", ".rarity(Rarity.{{rarity}})"),
+    ("fire_chain", "fire_resistant", ".fireResistant()"),
+];
+
+impl FeatureEra {
+    fn chain_template(&self, key: &str) -> &str {
+        self.templates.get(key).map_or_else(
+            || CHAINS.iter().find(|c| c.0 == key).map_or("", |c| c.2),
+            String::as_str,
+        )
     }
-    if flag(f, "requires_tool") {
-        c.push_str(".requiresCorrectToolForDrops()");
+
+    /// Whether this era's Minecraft version has the property (`light`, `fire_resistant`, …).
+    #[must_use]
+    pub fn supports(&self, prop: &str) -> bool {
+        let prop = if prop == "resistance" {
+            "hardness"
+        } else {
+            prop
+        };
+        CHAINS
+            .iter()
+            .find(|c| c.1 == prop)
+            .is_none_or(|c| !self.chain_template(c.0).is_empty())
     }
-    c
 }
 
-fn item_chain(f: &Feature) -> String {
-    let mut c = if int(f, "durability") > 0 {
-        format!(".durability({})", int(f, "durability"))
-    } else {
-        format!(".stacksTo({})", int(f, "stack_size"))
-    };
-    let _ = write!(
-        c,
-        ".rarity(Rarity.{})",
-        text(f, "rarity").to_ascii_uppercase()
-    );
-    if flag(f, "fire_resistant") {
-        c.push_str(".fireResistant()");
+impl Ctx<'_> {
+    /// One property's chain; `emit` writes it, `set` means the user changed the default.
+    fn chain(&self, key: &str, emit: bool, set: bool, v: &Vals) -> Result<String, FeatureError> {
+        let t = self.era.chain_template(key);
+        if t.is_empty() {
+            if set {
+                let prop = CHAINS.iter().find(|c| c.0 == key).map_or(key, |c| c.1);
+                return Err(FeatureError::Unsupported(format!(
+                    "'{prop}' is not available for {} {}; leave it at its default",
+                    self.m.loader, self.m.minecraft
+                )));
+            }
+            return Ok(String::new());
+        }
+        if emit {
+            fill(t, v)
+        } else {
+            Ok(String::new())
+        }
     }
-    c
+}
+
+fn chain_vals(f: &Feature) -> Vals {
+    [
+        ("hardness", format!("{:?}", float(f, "hardness"))),
+        ("resistance", format!("{:?}", float(f, "resistance"))),
+        ("light", int(f, "light").to_string()),
+        ("durability", int(f, "durability").to_string()),
+        ("stack_size", int(f, "stack_size").to_string()),
+        ("rarity", text(f, "rarity").to_ascii_uppercase()),
+    ]
+    .into_iter()
+    .collect()
+}
+
+#[allow(clippy::float_cmp)] // defaults are exact literals from properties.toml
+fn block_chain(cx: &Ctx, f: &Feature) -> Result<String, FeatureError> {
+    let v = chain_vals(f);
+    let strength_set = float(f, "hardness") != 1.5 || float(f, "resistance") != 6.0;
+    let light = int(f, "light") > 0;
+    let tool = flag(f, "requires_tool");
+    Ok([
+        cx.chain("strength_chain", true, strength_set, &v)?,
+        cx.chain("light_chain", light, light, &v)?,
+        cx.chain("tool_chain", tool, tool, &v)?,
+    ]
+    .concat())
+}
+
+fn item_chain(cx: &Ctx, f: &Feature) -> Result<String, FeatureError> {
+    let v = chain_vals(f);
+    let durable = int(f, "durability") > 0;
+    let size = if durable {
+        cx.chain("durability_chain", true, true, &v)?
+    } else {
+        cx.chain("stack_chain", true, int(f, "stack_size") != 64, &v)?
+    };
+    let rare = text(f, "rarity") != "common";
+    let fire = flag(f, "fire_resistant");
+    Ok([
+        size,
+        cx.chain("rarity_chain", true, rare, &v)?,
+        cx.chain("fire_chain", fire, fire, &v)?,
+    ]
+    .concat())
 }
 
 const LEVEL_NAMES: [&str; 5] = [
@@ -295,7 +377,7 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
     let mut pickaxe = Vec::new();
     for f in of(FeatureKind::Block) {
         let mut v = cx.vals(&f.id)?;
-        v.insert("chain", block_chain(f));
+        v.insert("chain", block_chain(&cx, f)?);
         let props = fill(cx.t("block_props")?, &v)?;
         v.insert("block_props", props);
         fields.push_str(&fill(cx.t("block")?, &v)?);
@@ -339,7 +421,7 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
 
     for f in of(FeatureKind::Item) {
         let mut v = cx.vals(&f.id)?;
-        v.insert("chain", item_chain(f));
+        v.insert("chain", item_chain(&cx, f)?);
         let props = fill(cx.t("item_props")?, &v)?;
         v.insert("item_props", props);
         fields.push_str(&fill(cx.t("item")?, &v)?);

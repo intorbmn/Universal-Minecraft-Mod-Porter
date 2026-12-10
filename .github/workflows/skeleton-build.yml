@@ -26,6 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - era: forge-1.14
+            loader: forge
+            mc: "1.14.4"
+            java: 17
           - era: forge-1.16
             loader: forge
             mc: "1.16.5"
@@ -63,6 +67,10 @@ jobs:
             # NeoForge has no stable build for 26.1 itself.
             mc: "26.1.2"
             java: 25
+          - era: fabric-1.14
+            loader: fabric
+            mc: "1.14.4"
+            java: 17
           - era: fabric-1.16
             loader: fabric
             mc: "1.16.5"
@@ -142,6 +150,10 @@ jobs:
       matrix:
         # Every feature era of core/features/eras.toml, with all five features added.
         include:
+          - feature_era: forge-1.14
+            loader: forge
+            mc: "1.15.2"
+            java: 17
           - feature_era: forge-1.16
             loader: forge
             mc: "1.16.5"
@@ -194,6 +206,10 @@ jobs:
             loader: neoforge
             mc: "26.1.2"
             java: 25
+          - feature_era: fabric-1.14
+            loader: fabric
+            mc: "1.15.2"
+            java: 17
           - feature_era: fabric-1.16
             loader: fabric
             mc: "1.16.5"

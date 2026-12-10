@@ -66,7 +66,15 @@ pub fn example_manifest(loader: ModLoader, mc: &str) -> ModManifest {
     let head = format!(
         "loader = \"{loader}\"\nminecraft = \"{mc}\"\nmod_id = \"demo_widget\"\nname = \"Demo Widget\"\npackage = \"com.example.demowidget\"\nmain_class = \"DemoWidget\"\n"
     );
-    toml::from_str(&format!("{head}{EXAMPLE_FEATURES}")).expect("example manifest parses")
+    let mut m: ModManifest =
+        toml::from_str(&format!("{head}{EXAMPLE_FEATURES}")).expect("example manifest parses");
+    // Leave out properties this Minecraft version does not have (Phase 15.G).
+    if let Ok(era) = feature_era(loader, mc) {
+        for f in &mut m.features {
+            f.props.retain(|k, _| era.supports(k));
+        }
+    }
+    m
 }
 
 /// The Markdown guide for `loader` and Minecraft `mc`.

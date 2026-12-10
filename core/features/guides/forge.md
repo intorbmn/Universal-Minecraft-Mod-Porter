@@ -1,5 +1,8 @@
 ## Forge specifics
 
+- **1.14.4-1.15.2:** `new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID)`, commands in
+  `FMLServerStartingEvent#getCommandDispatcher()`, `.harvestTool(ToolType.PICKAXE)` instead of
+  `requiresCorrectToolForDrops()`, no `fireResistant()`.
 - **1.16.x:** official mappings keep MCP class names (`net.minecraft.block.Block`,
   `net.minecraft.item.ItemGroup`, `net.minecraft.util.ResourceLocation`,
   `StringTextComponent`) with Mojang method names (`strength`, `makeIcon`); compiles for Java 8.
