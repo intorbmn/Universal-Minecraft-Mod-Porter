@@ -836,7 +836,8 @@ block_props = "p -> p{{chain}}"
 item_props = "p -> p{{chain}}"
 
 # ---- Fabric ----
-# Fabric 1.14.4-1.15.2: Block.Properties, the v0 command registry, no tool/fire properties.
+# Fabric 1.14.4-1.15.2: FabricBlockSettings (Mojang's lightLevel is protected there), the v0
+# command registry, no tool/fire properties.
 [[era]]
 id = "fabric-1.14"
 loader = "fabric"
@@ -846,6 +847,7 @@ content = '''
 package {{package}};
 
 {{extra_imports}}import net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder;
+import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
 import net.fabricmc.fabric.api.registry.CommandRegistry;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
@@ -889,7 +891,7 @@ command = '''
                 return 1;
             }));
 '''
-block_props = "Block.Properties.of(Material.STONE){{block_set_id}}{{chain}}"
+block_props = "FabricBlockSettings.of(Material.STONE){{block_set_id}}{{chain}}.build()"
 light_chain = ".lightLevel({{light}})"
 tool_chain = ""
 fire_chain = ""
