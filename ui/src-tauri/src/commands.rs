@@ -404,11 +404,11 @@ pub fn migrate_legacy_ai_keys(legacy: &dyn SecretStore, keys: &dyn AiKeyStore) {
     }
 }
 
-pub fn start_ai_assist(
+/// The provider saved in settings, with its key, and the model routing for it.
+fn ai_session(
     svc: &AppServices,
     keys: &dyn AiKeyStore,
-    request: PlanRequest,
-) -> Result<Uuid, UiError> {
+) -> Result<(Arc<dyn AiProvider>, AiConfig), UiError> {
     let provider_name = svc
         .settings()
         .ai_provider
@@ -460,7 +460,26 @@ pub fn start_ai_assist(
             );
         }
     }
+    Ok((provider, config))
+}
+
+pub fn start_ai_assist(
+    svc: &AppServices,
+    keys: &dyn AiKeyStore,
+    request: PlanRequest,
+) -> Result<Uuid, UiError> {
+    let (provider, config) = ai_session(svc, keys)?;
     Ok(svc.start_ai_assist(request, provider, config)?)
+}
+
+pub fn start_ai_feature(
+    svc: &AppServices,
+    keys: &dyn AiKeyStore,
+    project: &Path,
+    request: &str,
+) -> Result<Uuid, UiError> {
+    let (provider, config) = ai_session(svc, keys)?;
+    Ok(svc.start_ai_feature(project, request, provider, config)?)
 }
 
 #[cfg(test)]
@@ -746,5 +765,17 @@ mod tests {
         let err = save_mod_file(&svc, &out, &editable.path, "x", &opened.sha256).unwrap_err();
         assert_eq!(err.kind, "input");
         assert!(!mod_templates(&svc).skeletons.is_empty());
+    }
+
+    #[test]
+    fn ai_feature_without_a_saved_key_is_refused() {
+        let d = tempdir().unwrap();
+        let svc = services(d.path());
+        if std::env::var_os("ANTHROPIC_API_KEY").is_some() {
+            return; // a key in the environment would start a real job
+        }
+        let keys = FileKeyStore::in_dir(d.path());
+        let err = start_ai_feature(&svc, &keys, d.path(), "a speed pad").unwrap_err();
+        assert_eq!(err.kind, "refused", "{}", err.message);
     }
 }

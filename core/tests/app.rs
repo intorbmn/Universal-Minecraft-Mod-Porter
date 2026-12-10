@@ -894,6 +894,64 @@ fn ai_gate_cancel_means_reject() {
     );
 }
 
+// ---- 15.F: a feature written by AI ----
+
+/// ★ mutation: skip the approval gate in `start_ai_feature` and the "waits" check goes red.
+#[test]
+fn ai_feature_job_waits_for_approval_and_refuses_folders_ummp_did_not_make() {
+    use ummp_core::app::CreateModRequest;
+    use ummp_core::create_mod::ModSpec;
+    use ummp_core::skeleton::ModLoader;
+    let d = tempdir().unwrap();
+    let svc = services(d.path());
+    let out = d.path().join("demo_widget");
+    let lookup =
+        |_: ModLoader, _: &str| Ok(("0.16.9".to_string(), Some("0.102.0+1.21.1".to_string())));
+    svc.create_mod(
+        CreateModRequest {
+            spec: ModSpec {
+                loader: ModLoader::Fabric,
+                minecraft: "1.21.1".into(),
+                mod_id: "demo_widget".into(),
+                name: "Demo Widget".into(),
+                package: "com.example.demowidget".into(),
+            },
+            output: Some(out.clone()),
+            offline: false,
+            dry_run: false,
+        },
+        &lookup,
+    )
+    .unwrap();
+    let new = "src/main/java/com/example/demowidget/SpeedPad.java";
+    let provider = Arc::new(Scripted(StdMutex::new(VecDeque::from([
+        serde_json::json!({"edits": [{"path": new, "search": "",
+            "replace": "class SpeedPad {}\n", "rationale": "r"}], "notes": []}),
+        serde_json::json!({"verdicts": [{"path": new, "approve": true, "concerns": []}]}),
+    ]))));
+    let rx = collect(&svc);
+    let job = svc
+        .start_ai_feature(&out, "a pad that gives speed", provider, ai_config())
+        .unwrap();
+    let ask = until_kind(&rx, job, "job.approval");
+    assert_eq!(ask.payload["path"], new);
+    assert!(!out.join(new).exists(), "nothing is written while waiting");
+    let approval: Uuid = ask.payload["approval"].as_str().unwrap().parse().unwrap();
+    svc.decide(approval, true).unwrap();
+    let done = until_kind(&rx, job, "job.finished");
+    assert_eq!(done.payload["state"], "Succeeded", "{:?}", done.payload);
+    assert_eq!(
+        std::fs::read_to_string(out.join(new)).unwrap(),
+        "class SpeedPad {}\n"
+    );
+
+    let other = ai_project(d.path());
+    let err = svc
+        .start_ai_feature(&other, "x", scripted_edit(), ai_config())
+        .unwrap_err();
+    assert!(matches!(err, AppError::Input(_)), "{err:?}");
+}
+
 // ---- 11.A7: risk gate for pack and local build ----
 
 use ummp_core::app::helpers::NoIndex;

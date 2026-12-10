@@ -7,7 +7,7 @@ on:
   push:
     branches: [main, master, phase-11-ui, phase-12-api, phase-12b-rest, phase-12c-mcp, phase-12d-action, phase-13c-security-hardening, phase-13d-fuzzing, phase-13e-crash-recovery, phase-13f-distribution, phase-13g-update-check, phase-13h-user-guides-v2]
   pull_request:
-    branches: [main, master, phase-13a-b-performance-cache, phase-13c-security-hardening, phase-13e-crash-recovery, phase-13f-distribution, phase-13g-update-check, phase-15h-mcp, phase-15c-jdk, phase-15d-build, phase-15e-creator]
+    branches: [main, master, phase-13a-b-performance-cache, phase-13c-security-hardening, phase-13e-crash-recovery, phase-13f-distribution, phase-13g-update-check, phase-15h-mcp, phase-15c-jdk, phase-15d-build, phase-15e-creator, phase-15f-ai-features]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

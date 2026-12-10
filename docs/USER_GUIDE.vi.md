@@ -203,3 +203,8 @@ checkpoint trước. Tệp đánh dấu *sinh tự động* được tạo từ 
 thay đổi trên đĩa từ lúc bạn mở, việc lưu sẽ bị từ chối: hãy mở lại. Bấm **Build** để build
 file jar. Bạn cũng có thể mở mod đã tạo trước đó.
 
+## 16. Viết tính năng bằng AI
+Mở mod của bạn trong **Tạo mod**. Ở mục **Viết tính năng bằng AI**, chọn nhà cung cấp AI
+(khoá API đặt ở tab AI), mô tả tính năng rồi bấm **Viết bằng AI**. Màn hình chạy hiện thay
+đổi của từng tệp: đồng ý hoặc từ chối từng tệp. Không có gì được ghi trước khi bạn đồng ý, và
+tệp sinh tự động không bao giờ bị sửa. Khi xong bạn quay lại mod; bấm **Build** để kiểm tra mã.

@@ -38,3 +38,4 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0028](0028-mcp-mod-creator.md) | Mod creation over MCP with generated knowledge guides | Accepted |
 | [0029](0029-jdk-manager.md) | JDK manager without downloads | Accepted |
 | [0030](0030-mod-creator-editor.md) | Mod Creator screen and file editor | Accepted |
+| [0031](0031-ai-written-features.md) | Features written by AI | Accepted |

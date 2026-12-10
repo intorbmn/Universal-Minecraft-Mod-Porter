@@ -11,7 +11,15 @@
     UiError,
   } from '../lib/types';
 
-  let { onBuild }: { onBuild: (path: string) => void } = $props();
+  let {
+    onBuild,
+    onStartJob = () => {},
+    initialProject = '',
+  }: {
+    onBuild: (path: string) => void;
+    onStartJob?: (job: string, project: string) => void;
+    initialProject?: string;
+  } = $props();
 
   const KINDS = ['block', 'item', 'recipe', 'creative_tab', 'command'];
   // SHA-256 of empty content: a new file "was empty when opened".
@@ -55,6 +63,29 @@
 
   $effect(() => {
     api.modTemplates().then((v) => (templates = v)).catch((e: UiError) => (error = e));
+  });
+
+  // Back from an AI job: reopen the mod it worked on, with the files it wrote.
+  $effect(() => {
+    if (initialProject) void run(() => load(initialProject));
+  });
+
+  // AI feature
+  let aiRequest = $state('');
+  let aiProvider = $state('anthropic');
+  $effect(() => {
+    api.settings().then((s) => (aiProvider = s.ai_provider ?? 'anthropic')).catch(() => {});
+  });
+
+  const changeProvider = (next: string) => run(async () => {
+    const s = await api.settings();
+    await api.saveSettings({ ...s, ai_provider: next });
+    aiProvider = next;
+  });
+
+  const writeWithAi = () => run(async () => {
+    if (dirty) throw new Error(t('creator.unsaved'));
+    onStartJob(await api.startAiFeature(project, aiRequest.trim()), project);
   });
 
   function spec(dryRun: boolean) {
@@ -255,6 +286,21 @@
     </div>
     <label class="ack"><input type="checkbox" bind:checked={force} /> {t('creator.force')}</label>
     <button class="primary" disabled={busy || !featureId.trim()} onclick={addFeature}>{t('creator.addFeature')}</button>
+  </section>
+
+  <section class="card">
+    <h3>{t('creator.ai')}</h3>
+    <p class="muted">{t('creator.aiHelp')}</p>
+    <div class="grid">
+      <label for="ai-provider">{t('settings.provider')}</label>
+      <select id="ai-provider" value={aiProvider} disabled={busy} onchange={(e) => changeProvider(e.currentTarget.value)}>
+        <option value="anthropic">Anthropic</option>
+        <option value="openai">OpenAI</option>
+      </select>
+      <label for="ai-request">{t('creator.aiRequest')}</label>
+      <textarea id="ai-request" rows="4" bind:value={aiRequest} placeholder={t('creator.aiPlaceholder')}></textarea>
+    </div>
+    <button class="primary" disabled={busy || !aiRequest.trim()} onclick={writeWithAi}>{t('creator.aiStart')}</button>
   </section>
 
   <section class="card">

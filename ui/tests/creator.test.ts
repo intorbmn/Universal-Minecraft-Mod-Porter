@@ -35,6 +35,8 @@ function backend() {
   invoke.mockImplementation(async (cmd: string, args: any) => {
     switch (cmd) {
       case 'mod_templates': return templates;
+      case 'settings': return { ai_provider: 'openai' };
+      case 'start_ai_feature': return 'job-1';
       case 'create_mod': return { output: '/mods/demo_widget', files: ['build.gradle', 'ummp-mod.toml'], loader_version: null, api_version: null, version_source: 'preview', online_note: null, java: 17, plan_token: 't' };
       case 'feature_list': return view();
       case 'feature_apply':
@@ -134,5 +136,18 @@ describe('Creator screen', () => {
     await fireEvent.click(await screen.findByRole('button', { name: /demo_gadget\.json.*generated/ }));
     expect(await screen.findByLabelText(GEN)).toHaveAttribute('readonly');
     expect(screen.getByText(/Change the feature instead/)).toBeInTheDocument();
+  });
+
+  it('starts an AI feature job for the open mod and comes back to it', async () => {
+    backend();
+    const onStartJob = vi.fn();
+    render(Creator, { onBuild: vi.fn(), onStartJob, initialProject: '/mods/demo_widget' });
+    const write = await screen.findByRole('button', { name: 'Write with AI' });
+    expect(write).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText('AI provider')).toHaveValue('openai'));
+    await fireEvent.input(screen.getByLabelText('Feature'), { target: { value: '  a pad that gives speed  ' } });
+    await fireEvent.click(write);
+    await waitFor(() => expect(onStartJob).toHaveBeenCalledWith('job-1', '/mods/demo_widget'));
+    expect(invoke).toHaveBeenCalledWith('start_ai_feature', { project: '/mods/demo_widget', request: 'a pad that gives speed' });
   });
 });

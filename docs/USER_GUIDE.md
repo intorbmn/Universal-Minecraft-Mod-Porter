@@ -204,3 +204,9 @@ creative tabs or commands under **Features**. Under **Files**, pick a file to ed
 are read-only. If a file changed on disk since you opened it, the save is refused: reopen it.
 Click **Build** to build the jar. You can also open a mod you made earlier.
 
+## 16. Write a feature with AI
+Open your mod in **Create mod**. Under **Write a feature with AI**, pick the AI provider
+(the key is set on the AI tab), describe the feature, and click **Write with AI**. The Run
+screen shows each file's changes: approve or reject each one. Nothing is written before you
+approve, and generated files are never changed. When the job ends you return to your mod;
+click **Build** to check the code.

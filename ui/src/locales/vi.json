@@ -239,5 +239,10 @@
   "creator.unsaved": "Hãy lưu hoặc bỏ thay đổi của tệp đang mở trước.",
   "creator.pickFile": "Chọn một tệp bên trái để sửa.",
   "creator.newFile": "Tệp mới",
-  "creator.createFile": "Tạo tệp"
+  "creator.createFile": "Tạo tệp",
+  "creator.ai": "Viết tính năng bằng AI",
+  "creator.aiHelp": "Mô tả tính năng cần làm. AI viết mã cho đúng loader và phiên bản Minecraft này. Bạn xem thay đổi của từng tệp và đồng ý hoặc từ chối trước khi ghi; tệp sinh tự động không bao giờ bị sửa. Khoá API đặt ở tab AI.",
+  "creator.aiRequest": "Tính năng",
+  "creator.aiPlaceholder": "Một block cho người chơi tăng tốc khi đi lên",
+  "creator.aiStart": "Viết bằng AI"
 }

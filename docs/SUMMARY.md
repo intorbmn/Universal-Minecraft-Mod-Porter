@@ -80,3 +80,4 @@
   - [Mod creation over MCP with generated knowledge guides](decisions/0028-mcp-mod-creator.md)
   - [JDK manager without downloads](decisions/0029-jdk-manager.md)
   - [Mod Creator screen and file editor](decisions/0030-mod-creator-editor.md)
+  - [Features written by AI](decisions/0031-ai-written-features.md)
