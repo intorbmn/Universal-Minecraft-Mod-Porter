@@ -268,7 +268,26 @@ fn live_tab_lists_every_block_and_item() {
 #[test]
 fn unsupported_versions_refused() {
     assert!(feature_era(ModLoader::NeoForge, "1.20.2").is_err());
-    assert!(feature_era(ModLoader::Fabric, "1.19.4").is_err());
+    assert!(feature_era(ModLoader::Fabric, "1.15.2").is_err());
+    for (mc, id) in [
+        ("1.16.5", "fabric-1.16"),
+        ("1.18.2", "fabric-1.16"),
+        ("1.19.2", "fabric-1.19"),
+        ("1.19.3", "fabric-1.19.3"),
+        ("1.19.4", "fabric-1.19.4"),
+    ] {
+        assert_eq!(feature_era(ModLoader::Fabric, mc).unwrap().id, id, "{mc}");
+    }
+    for (mc, id) in [
+        ("1.16.5", "forge-1.16"),
+        ("1.17.1", "forge-1.17"),
+        ("1.18.2", "forge-1.18"),
+        ("1.19.2", "forge-1.19"),
+        ("1.19.3", "forge-1.19.3"),
+        ("1.19.4", "forge-1.19.4"),
+    ] {
+        assert_eq!(feature_era(ModLoader::Forge, mc).unwrap().id, id, "{mc}");
+    }
     assert_eq!(
         feature_era(ModLoader::Forge, "1.21.4").unwrap().id,
         "forge-1.21.2"

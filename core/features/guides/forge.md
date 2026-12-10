@@ -1,5 +1,13 @@
 ## Forge specifics
 
+- **1.16.x:** official mappings keep MCP class names (`net.minecraft.block.Block`,
+  `net.minecraft.item.ItemGroup`, `net.minecraft.util.ResourceLocation`,
+  `StringTextComponent`) with Mojang method names (`strength`, `makeIcon`); compiles for Java 8.
+- **Before 1.20:** creative tabs are not a registry. Up to 1.19.2 a tab is a
+  `new CreativeModeTab(label) { makeIcon(); fillItemList(...) }` subclass; 1.19.3-1.19.4
+  register tabs in `CreativeModeTabEvent.Register` on the mod bus. Block properties start with
+  `Properties.of(Material.STONE)`; before 1.19 text is `new TextComponent(...)`; on 1.17.x
+  `RegistryObject` is in `net.minecraftforge.fmllegacy`.
 - **Descriptor:** `src/main/resources/META-INF/mods.toml`; the main class has `@Mod(MOD_ID)`.
 - **Registration:** `DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID)` (and `ITEMS`),
   `DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID)`; `register(...)` returns a

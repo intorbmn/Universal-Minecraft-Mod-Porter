@@ -53,6 +53,17 @@ pub struct Era {
     pub gradle: String,
     pub plugin_version: String,
     pub skeleton: String,
+    /// Java version the mod is compiled for, when older than the JDK that runs the build.
+    #[serde(default)]
+    pub release: Option<u32>,
+}
+
+impl Era {
+    /// The `--release` the mod compiles for (`java` unless the era sets `release`).
+    #[must_use]
+    pub fn java_release(&self) -> u32 {
+        self.release.unwrap_or(self.java)
+    }
 }
 
 #[derive(Deserialize)]
@@ -119,6 +130,7 @@ pub const PLACEHOLDERS: &[&str] = &[
     "api_version",
     "gradle_version",
     "java_version",
+    "java_release",
     "plugin_version",
 ];
 
@@ -213,12 +225,37 @@ mod tests {
             era_for(ModLoader::Fabric, "1.20.4").unwrap().id,
             "fabric-1.20"
         );
+        // Phase 15.G: older Fabric lines build with JDK 17 and compile for their own Java.
+        for (mc, id, release) in [
+            ("1.16.5", "fabric-1.16", 8),
+            ("1.17.1", "fabric-1.17", 16),
+            ("1.19.4", "fabric-1.18", 17),
+        ] {
+            let era = era_for(ModLoader::Fabric, mc).unwrap();
+            assert_eq!(
+                (era.id.as_str(), era.java, era.java_release()),
+                (id, 17, release)
+            );
+        }
+        assert!(
+            era_for(ModLoader::Fabric, "1.15.2").is_none(),
+            "Fabric starts at 1.16 here"
+        );
         assert_eq!(
             era_for(ModLoader::Fabric, "1.21.1").unwrap().id,
             "fabric-1.20.5"
         );
         assert_eq!(era_for(ModLoader::Forge, "26.3").unwrap().id, "forge-26");
-        assert!(era_for(ModLoader::Forge, "1.19.4").is_none());
+        for (mc, id, release) in [("1.17.1", "forge-1.17", 16), ("1.19.4", "forge-1.18", 17)] {
+            let era = era_for(ModLoader::Forge, mc).unwrap();
+            assert_eq!(
+                (era.id.as_str(), era.java, era.java_release()),
+                (id, 17, release)
+            );
+        }
+        let era = era_for(ModLoader::Forge, "1.16.5").unwrap();
+        assert_eq!((era.id.as_str(), era.java_release()), ("forge-1.16", 8));
+        assert!(era_for(ModLoader::Forge, "1.15.2").is_none());
         assert!(era_for(ModLoader::Fabric, "1.11.2").is_none());
         assert!(era_for(ModLoader::NeoForge, "1.20.1").is_none());
     }
@@ -241,7 +278,13 @@ mod tests {
     #[test]
     fn era_java_matches_minecraft_requirement() {
         for era in eras() {
-            assert_eq!(Some(era.java), required_java(&era.min_mc), "{}", era.id);
+            assert_eq!(
+                Some(era.java_release()),
+                required_java(&era.min_mc),
+                "{}",
+                era.id
+            );
+            assert!(era.java >= era.java_release(), "{}", era.id);
         }
     }
 

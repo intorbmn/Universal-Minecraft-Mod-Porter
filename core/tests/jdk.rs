@@ -220,13 +220,34 @@ fn build_jdk_comes_from_the_mod_manifest() {
         s.build_jdk_in(&env, &project, None).unwrap().unwrap().major,
         21
     );
+    // Phase 15.G: a Fabric 1.16.5 mod compiles for Java 8 but Loom runs on JDK 17.
+    fake_jdk(
+        &t.path().join("Java").join("jdk-17"),
+        "17.0.12",
+        "Eclipse Adoptium",
+        true,
+    );
+    fake_jdk(
+        &t.path().join("Java").join("jdk-8"),
+        "1.8.0_412",
+        "Eclipse Adoptium",
+        true,
+    );
+    let old = t.path().join("old");
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::write(
+        old.join("ummp-mod.toml"),
+        "loader = \"fabric\"\nminecraft = \"1.16.5\"\nmod_id = \"demo_widget\"\nname = \"Demo Widget\"\npackage = \"com.example.demowidget\"\nmain_class = \"DemoWidget\"\n",
+    )
+    .unwrap();
+    assert_eq!(s.build_jdk_in(&env, &old, None).unwrap().unwrap().major, 17);
     // An explicit Java version wins; a missing one explains what to install and where.
     let e = s
-        .build_jdk_in(&env, &project, Some(17))
+        .build_jdk_in(&env, &project, Some(11))
         .unwrap_err()
         .to_string();
     assert!(
-        e.contains("Java 17") && e.contains("adoptium.net") && e.contains("Settings"),
+        e.contains("Java 11") && e.contains("adoptium.net") && e.contains("Settings"),
         "{e}"
     );
     // No manifest and no detected version: nothing to choose, the build tool decides.

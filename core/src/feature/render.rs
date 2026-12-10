@@ -260,7 +260,13 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
     let d = dialect(&m.minecraft);
     let mut extra = String::new();
     for k in ["rl_import", "permission_import"] {
-        if let Some(i) = d.get(k).and_then(Value::as_str).filter(|i| !i.is_empty()) {
+        // An era may override the dialect (Forge 1.16 keeps MCP class names).
+        let import = era
+            .templates
+            .get(k)
+            .map(String::as_str)
+            .or_else(|| d.get(k).and_then(Value::as_str));
+        if let Some(i) = import.filter(|i| !i.is_empty()) {
             let _ = writeln!(extra, "import {i};");
         }
     }

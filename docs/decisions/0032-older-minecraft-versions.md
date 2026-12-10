@@ -1,0 +1,36 @@
+# ADR 0032: Older Minecraft versions in the Mod Creator
+
+- Status: Accepted (parts 1-3); Minecraft 1.12-1.15 still open
+- Date: 2026-12-11
+- Phase: 15.G
+
+## Context
+Skeleton and feature eras started at Minecraft 1.20. The goal is every version the three
+loaders can mod, down to 1.12.x (1.11 and older out of scope). The current build plugins
+(Loom 1.6, ForgeGradle 6) still build these versions but must run on JDK 17, while the mod
+must compile for the version's own Java (8 for 1.16.x, 16 for 1.17.x).
+
+## Decision
+- An era has `java` (the JDK that runs Gradle, picked by the JDK manager for builds) and an
+  optional `release` (the Java the mod compiles for, `{{java_release}}`). The invariant test
+  now checks `release` against the Minecraft version's Java.
+- One `fabric-legacy` and one `forge-legacy` skeleton serve 1.16-1.19.4 through `release`.
+- Feature eras per API break: Fabric 1.16 (v1 commands, `TextComponent`, `Registry.BLOCK`,
+  `FabricItemGroupBuilder`), 1.19, 1.19.3, 1.19.4; Forge 1.16 (MCP class names with Mojang
+  members), 1.17 (`fmllegacy.RegistryObject`), 1.18, 1.19, 1.19.3, 1.19.4 (tabs via
+  `CreativeModeTabEvent.Register`). A feature era may override the dialect's
+  `ResourceLocation` import.
+- Fabric API builds tagged with the minor line (`+1.16`) are found for patch versions.
+- Every new era is built with Gradle by the `Skeleton build` workflow (skeleton and all five
+  features).
+
+## Not yet
+1.12.2-1.15.2 need MCP mappings (no official names before 1.14.4), ForgeGradle 2.3/3 on
+JDK 8, `.lang` files and asset-side recipes (1.12). That changes the data renderer, not
+only templates, and is left for a later part of 15.G.
+
+## Consequences
+- Building an old mod needs JDK 17 on the user's computer. Forge 1.16/1.17 also need the old
+  Java for ForgeGradle's MCP steps; the skeleton's Foojay toolchain resolver downloads it
+  on the first build (network needed).
+- Generated code on 1.16-1.19 uses `Material.STONE` for every block.

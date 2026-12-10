@@ -155,8 +155,9 @@ The manual command reports the failure. Automatic checks fail silently and retry
 - Unsigned releases may trigger SmartScreen or Gatekeeper warnings.
 
 ## 11. Create a new mod
-`ummp new` writes an empty mod project that builds, for Forge, NeoForge or Fabric and
-Minecraft 1.20 or newer.
+`ummp new` writes an empty mod project that builds, for Forge, NeoForge or Fabric:
+Forge and Fabric from Minecraft 1.16, NeoForge from 1.20.4. Mods for 1.16–1.19 build with
+JDK 17 and compile for that version's Java.
 
 ```sh
 ummp new --list

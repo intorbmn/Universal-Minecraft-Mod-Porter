@@ -102,11 +102,12 @@ fn fabric(s: &Sources, mc: &str) -> Result<LoaderVersions, String> {
         "{}/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml",
         s.fabric_maven
     );
-    let suffix = format!("+{mc}");
-    let api = maven_versions(&maven, "Fabric API")?
-        .into_iter()
-        .filter(|v| v.ends_with(&suffix))
-        .next_back()
+    let all = maven_versions(&maven, "Fabric API")?;
+    let newest = |suffix: String| all.iter().rfind(|v| v.ends_with(&suffix)).cloned();
+    // Builds for 1.16.x and 1.17.x are tagged with the minor line only (`+1.16`).
+    let minor = mc.split('.').take(2).collect::<Vec<_>>().join(".");
+    let api = newest(format!("+{mc}"))
+        .or_else(|| newest(format!("+{minor}")))
         .ok_or_else(|| format!("Fabric API has no build for Minecraft {mc}"))?;
     Ok(LoaderVersions {
         loader,
@@ -239,6 +240,24 @@ mod tests {
         let v = lookup_at(&sources(&base), "fabric", "1.21.1").unwrap();
         assert_eq!(v.loader, "0.16.9");
         assert_eq!(v.api.as_deref(), Some("0.102.0+1.21.1"));
+    }
+
+    #[test]
+    fn fabric_api_for_a_patch_release_falls_back_to_the_minor_line() {
+        // Fabric API builds for 1.16.x and 1.17.x are tagged `+1.16` and `+1.17`.
+        let meta = r#"[{"loader":{"version":"0.16.9","stable":true}}]"#;
+        let api = metadata(&[
+            "0.41.0+1.16",
+            "0.42.0+1.16",
+            "0.42.0+1.17",
+            "0.43.0+1.16.5x",
+        ]);
+        let base = serve(
+            &[("/v2/versions/loader/1.16.5", meta), (FABRIC_API, &api)],
+            2,
+        );
+        let v = lookup_at(&sources(&base), "fabric", "1.16.5").unwrap();
+        assert_eq!(v.api.as_deref(), Some("0.42.0+1.16"));
     }
 
     #[test]

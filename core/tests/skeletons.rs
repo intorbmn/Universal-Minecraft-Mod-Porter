@@ -19,6 +19,7 @@ fn values() -> BTreeMap<&'static str, String> {
         ("api_version", "0.0.0+test"),
         ("gradle_version", "0.0"),
         ("java_version", "0"),
+        ("java_release", "0"),
         ("plugin_version", "0.0.0-plugin"),
     ];
     let map: BTreeMap<_, _> = v.iter().map(|(k, x)| (*k, (*x).to_string())).collect();

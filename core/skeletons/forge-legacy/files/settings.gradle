@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { name = 'MinecraftForge'; url = 'https://maven.minecraftforge.net/' }
+    }
+}
+
+// ForgeGradle runs Mojang's MCP steps on the version's own Java (8 for 1.16, 16 for 1.17);
+// Gradle downloads that JDK when it is not installed.
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+rootProject.name = '{{mod_id}}'

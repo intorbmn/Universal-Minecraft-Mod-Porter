@@ -1353,7 +1353,11 @@ impl AppServices {
         let from_manifest = crate::feature::ModManifest::load(project)
             .ok()
             .and_then(|m| {
-                crate::build_script::required_java(&m.minecraft).map(|j| (j, m.minecraft))
+                // The era's JDK runs the build (Loom needs 17 even for a Java 8 mod).
+                crate::skeleton::era_for(m.loader, &m.minecraft)
+                    .map(|e| e.java)
+                    .or_else(|| crate::build_script::required_java(&m.minecraft))
+                    .map(|j| (j, m.minecraft))
             });
         let (major, why) = match (java, from_manifest) {
             (Some(j), _) => (j, format!("This build needs Java {j}")),
