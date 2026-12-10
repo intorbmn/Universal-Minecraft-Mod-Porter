@@ -60,7 +60,7 @@ fn guide_refuses_unsupported_versions() {
         .unwrap_err()
         .to_string();
     assert!(e.contains("1.20.4"), "{e}");
-    assert!(mod_guide(ModLoader::Fabric, "1.15.2").is_err());
+    assert!(mod_guide(ModLoader::Fabric, "1.14.3").is_err());
     // Phase 15.G: 1.16.5 is supported and states its Java 8 target.
     assert!(mod_guide(ModLoader::Fabric, "1.16.5")
         .unwrap()

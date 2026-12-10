@@ -4,7 +4,7 @@
 
 [[dialect]]
 # Also covers Fabric 1.16-1.19.4 (Phase 15.G): same data formats and helpers.
-min_mc = "1.16"
+min_mc = "1.14.4"
 rl = 'new ResourceLocation({{main_class}}.MOD_ID, "{{id}}")'
 rl_import = "net.minecraft.resources.ResourceLocation"
 permission = ".requires(source -> source.hasPermission({{level}}))"

@@ -15,6 +15,15 @@ fn manifest(loader: ModLoader, mc: &str, features: &str) -> ModManifest {
     m
 }
 
+/// `ALL` without the properties `era`'s Minecraft version does not have.
+fn all_for(era: &ummp_core::feature::render::FeatureEra, text: &str) -> ModManifest {
+    let mut m = manifest(era.loader, &era.min_mc, text);
+    for f in &mut m.features {
+        f.props.retain(|k, _| era.supports(k));
+    }
+    m
+}
+
 const ALL: &str = r##"
 [[feature]]
 kind = "command"
@@ -98,7 +107,7 @@ fn golden_all_features_per_era() {
     let bless = std::env::var_os("UMMP_BLESS").is_some();
     assert!(feature_eras().len() >= 9);
     for era in feature_eras() {
-        let m = manifest(era.loader, &era.min_mc, ALL);
+        let m = all_for(era, ALL);
         let got = dump(&render(&m).unwrap_or_else(|e| panic!("{}: {e}", era.id)));
         let path = dir.join(format!("{}.txt", era.id));
         if bless {
@@ -114,7 +123,7 @@ fn golden_all_features_per_era() {
 #[test]
 fn hostile_text_stays_text() {
     for era in feature_eras() {
-        let files = render(&manifest(era.loader, &era.min_mc, ALL)).unwrap();
+        let files = render(&all_for(era, ALL)).unwrap();
         let java = String::from_utf8(
             files[&PathBuf::from("src/main/java/com/example/demowidget/DemoWidgetContent.java")]
                 .clone(),
@@ -158,7 +167,7 @@ fn empty_manifest_renders_only_content_and_lang() {
 fn no_placeholder_left() {
     let plain = ALL.replace("{{everyone}}", "everyone");
     for era in feature_eras() {
-        for (path, bytes) in render(&manifest(era.loader, &era.min_mc, &plain)).unwrap() {
+        for (path, bytes) in render(&all_for(era, &plain)).unwrap() {
             if let Ok(text) = String::from_utf8(bytes) {
                 assert!(
                     !text.contains("{{"),
@@ -268,7 +277,15 @@ fn live_tab_lists_every_block_and_item() {
 #[test]
 fn unsupported_versions_refused() {
     assert!(feature_era(ModLoader::NeoForge, "1.20.2").is_err());
-    assert!(feature_era(ModLoader::Fabric, "1.15.2").is_err());
+    assert!(feature_era(ModLoader::Fabric, "1.14.3").is_err());
+    assert_eq!(
+        feature_era(ModLoader::Fabric, "1.15.2").unwrap().id,
+        "fabric-1.14"
+    );
+    assert_eq!(
+        feature_era(ModLoader::Forge, "1.15.2").unwrap().id,
+        "forge-1.14"
+    );
     for (mc, id) in [
         ("1.16.5", "fabric-1.16"),
         ("1.18.2", "fabric-1.16"),
@@ -292,4 +309,58 @@ fn unsupported_versions_refused() {
         feature_era(ModLoader::Forge, "1.21.4").unwrap().id,
         "forge-1.21.2"
     );
+}
+
+/// Phase 15.G: properties a Minecraft version does not have are refused by name; the rest
+/// still render, with the version's own method names.
+#[test]
+fn properties_missing_on_old_versions_are_refused_by_name() {
+    let content = |m: &ModManifest| {
+        let files = render(m).unwrap();
+        let (_, body) = files
+            .iter()
+            .find(|(p, _)| p.to_string_lossy().ends_with("Content.java"))
+            .unwrap();
+        String::from_utf8(body.clone()).unwrap()
+    };
+    let block = |props: &str| {
+        format!("[[feature]]\nkind = \"block\"\nid = \"demo_block\"\n[feature.props]\n{props}\n")
+    };
+    let e = render(&manifest(
+        ModLoader::Fabric,
+        "1.15.2",
+        &block("requires_tool = true"),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("requires_tool") && e.contains("1.15.2"), "{e}");
+    let item =
+        "[[feature]]\nkind = \"item\"\nid = \"demo_gem\"\n[feature.props]\nfire_resistant = true\n";
+    let e = render(&manifest(ModLoader::Forge, "1.15.2", item))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("fire_resistant"), "{e}");
+
+    let lit = content(&manifest(ModLoader::Fabric, "1.15.2", &block("light = 7")));
+    // Mojang's lightLevel(int) is protected on 1.14-1.15; Fabric API's settings builder is not.
+    assert!(
+        lit.contains("FabricBlockSettings.of(Material.STONE).strength(1.5F, 6.0F).lightLevel(7)"),
+        "{lit}"
+    );
+    // Forge 1.14-1.15 has its own harvest-tool property.
+    let tool = content(&manifest(
+        ModLoader::Forge,
+        "1.15.2",
+        &block("requires_tool = true"),
+    ));
+    assert!(tool.contains(".harvestTool(ToolType.PICKAXE)"), "{tool}");
+    assert!(feature_era(ModLoader::Fabric, "1.15.2")
+        .unwrap()
+        .supports("light"));
+    assert!(!feature_era(ModLoader::Fabric, "1.15.2")
+        .unwrap()
+        .supports("requires_tool"));
+    assert!(feature_era(ModLoader::Fabric, "1.21.1")
+        .unwrap()
+        .supports("fire_resistant"));
 }

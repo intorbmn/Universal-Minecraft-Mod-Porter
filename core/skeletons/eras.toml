@@ -4,6 +4,17 @@
 # Gradle and plugin versions are verified by the skeleton build workflow.
 
 # Forge 1.17-1.19.4 (Phase 15.G): ForgeGradle 6 on JDK 17, compiled for the version's Java.
+# 1.14.4 is the first version with official (Mojang) mappings.
+[[era]]
+id = "forge-1.14"
+loader = "forge"
+min_mc = "1.14.4"
+java = 17
+release = 8
+gradle = "8.8"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-legacy"
+
 [[era]]
 id = "forge-1.16"
 loader = "forge"
@@ -89,6 +100,16 @@ plugin_version = "2.0.137"
 skeleton = "neoforge-26"
 
 # Fabric 1.16-1.19.4 (Phase 15.G): Loom runs on JDK 17 and compiles for the version's Java.
+[[era]]
+id = "fabric-1.14"
+loader = "fabric"
+min_mc = "1.14.4"
+java = 17
+release = 8
+gradle = "8.8"
+plugin_version = "1.6-SNAPSHOT"
+skeleton = "fabric-legacy"
+
 [[era]]
 id = "fabric-1.16"
 loader = "fabric"

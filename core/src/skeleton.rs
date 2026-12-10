@@ -238,8 +238,12 @@ mod tests {
             );
         }
         assert!(
-            era_for(ModLoader::Fabric, "1.15.2").is_none(),
-            "Fabric starts at 1.16 here"
+            era_for(ModLoader::Fabric, "1.14.3").is_none(),
+            "Mojang names start at 1.14.4"
+        );
+        assert_eq!(
+            era_for(ModLoader::Fabric, "1.15.2").unwrap().id,
+            "fabric-1.14"
         );
         assert_eq!(
             era_for(ModLoader::Fabric, "1.21.1").unwrap().id,
@@ -255,7 +259,11 @@ mod tests {
         }
         let era = era_for(ModLoader::Forge, "1.16.5").unwrap();
         assert_eq!((era.id.as_str(), era.java_release()), ("forge-1.16", 8));
-        assert!(era_for(ModLoader::Forge, "1.15.2").is_none());
+        assert_eq!(
+            era_for(ModLoader::Forge, "1.15.2").unwrap().id,
+            "forge-1.14"
+        );
+        assert!(era_for(ModLoader::Forge, "1.13.2").is_none());
         assert!(era_for(ModLoader::Fabric, "1.11.2").is_none());
         assert!(era_for(ModLoader::NeoForge, "1.20.1").is_none());
     }

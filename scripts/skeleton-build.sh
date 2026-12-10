@@ -18,8 +18,17 @@ ummp="$PWD/target/debug/ummp"
   --mod-id demo_widget --name "Demo Widget" --package com.example.demowidget --out "$out" $extra
 if [ "$mode" = features ]; then
   f() { "$ummp" feature "$@" --project "$out"; }
-  f add block demo_block --set hardness=3 --set light=7 --set requires_tool=true --set color=#3080c0
-  f add item demo_gem --set rarity=epic --set stack_size=16 --set fire_resistant=true
+  # Minecraft 1.14-1.15 have no fire-resistant items; Fabric there has no "requires tool".
+  tool="--set requires_tool=true"
+  fire="--set fire_resistant=true"
+  case "$mc" in
+    1.14*|1.15*)
+      fire=""
+      [ "$loader" = fabric ] && tool=""
+      ;;
+  esac
+  f add block demo_block --set hardness=3 --set light=7 $tool --set color=#3080c0
+  f add item demo_gem --set rarity=epic --set stack_size=16 $fire
   f add item demo_sword --set durability=250 --set stack_size=1
   f add recipe demo_shaped --set kind=shaped --set pattern=GG,GG --set "keys=G=demo_gem" --set result=demo_block
   f add recipe demo_shapeless --set kind=shapeless --set ingredients=minecraft:dirt,demo_gem --set result=demo_gem --set count=2

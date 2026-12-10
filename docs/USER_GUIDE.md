@@ -156,7 +156,7 @@ The manual command reports the failure. Automatic checks fail silently and retry
 
 ## 11. Create a new mod
 `ummp new` writes an empty mod project that builds, for Forge, NeoForge or Fabric:
-Forge and Fabric from Minecraft 1.16, NeoForge from 1.20.4. Mods for 1.16–1.19 build with
+Forge and Fabric from Minecraft 1.14.4, NeoForge from 1.20.4. Mods for 1.14–1.19 build with
 JDK 17 and compile for that version's Java.
 
 ```sh

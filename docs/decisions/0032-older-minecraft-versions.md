@@ -1,6 +1,6 @@
 # ADR 0032: Older Minecraft versions in the Mod Creator
 
-- Status: Accepted (parts 1-3); Minecraft 1.12-1.15 still open
+- Status: Accepted (1.14.4-1.19.4); Minecraft 1.12.2-1.14.3 still open
 - Date: 2026-12-11
 - Phase: 15.G
 
@@ -24,10 +24,16 @@ must compile for the version's own Java (8 for 1.16.x, 16 for 1.17.x).
 - Every new era is built with Gradle by the `Skeleton build` workflow (skeleton and all five
   features).
 
+- Part 4 (1.14.4-1.15.2): block and item property chains are era templates; an empty
+  template means the version lacks the property and setting it is refused by name
+  (`FeatureEra::supports`). Fabric there uses `FabricBlockSettings` (Mojang's
+  `lightLevel(int)` is protected) and the v0 command registry; Forge uses
+  `new DeferredRegister<>`, `FMLServerStartingEvent` and `harvestTool`.
+
 ## Not yet
-1.12.2-1.15.2 need MCP mappings (no official names before 1.14.4), ForgeGradle 2.3/3 on
-JDK 8, `.lang` files and asset-side recipes (1.12). That changes the data renderer, not
-only templates, and is left for a later part of 15.G.
+1.12.2-1.14.3 have no official mappings (MCP names), need RetroFuturaGradle or ForgeGradle 3
+on JDK 8, and 1.12 uses `.lang` files and asset-side recipes. That changes the data
+renderer, not only templates, and is left for a later part of 15.G.
 
 ## Consequences
 - Building an old mod needs JDK 17 on the user's computer. Forge 1.16/1.17 also need the old
