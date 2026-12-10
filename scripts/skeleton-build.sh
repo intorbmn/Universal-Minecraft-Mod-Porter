@@ -18,11 +18,11 @@ ummp="$PWD/target/debug/ummp"
   --mod-id demo_widget --name "Demo Widget" --package com.example.demowidget --out "$out" $extra
 if [ "$mode" = features ]; then
   f() { "$ummp" feature "$@" --project "$out"; }
-  # Minecraft 1.14-1.15 have no fire-resistant items; Fabric there has no "requires tool".
+  # Minecraft 1.12-1.15 have no fire-resistant items; Fabric 1.14-1.15 has no "requires tool".
   tool="--set requires_tool=true"
   fire="--set fire_resistant=true"
   case "$mc" in
-    1.14*|1.15*)
+    1.12*|1.14*|1.15*)
       fire=""
       [ "$loader" = fabric ] && tool=""
       ;;

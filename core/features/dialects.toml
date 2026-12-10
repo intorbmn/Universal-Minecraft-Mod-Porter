@@ -3,6 +3,21 @@
 # Sources: NeoForge and Forge MDKs, Fabric docs reference mods (1.20.4 … 26.1.2).
 
 [[dialect]]
+# Forge 1.12.2 (Phase 15.G): no data packs; render.rs writes the old layout (`legacy_assets`).
+min_mc = "1.12"
+rl = 'new ResourceLocation({{main_class}}.MOD_ID, "{{id}}")'
+rl_import = "net.minecraft.util.ResourceLocation"
+permission = ""
+permission_import = ""
+recipe_dir = "recipes"
+loot_dir = "loot_tables"
+tag_dir = "blocks"
+result_key = "item"
+string_ingredients = false
+item_definitions = false
+legacy_assets = true
+
+[[dialect]]
 # Also covers Fabric 1.16-1.19.4 (Phase 15.G): same data formats and helpers.
 min_mc = "1.14.4"
 rl = 'new ResourceLocation({{main_class}}.MOD_ID, "{{id}}")'
@@ -15,6 +30,7 @@ tag_dir = "blocks"
 result_key = "item"
 string_ingredients = false
 item_definitions = false
+legacy_assets = false
 
 [[dialect]]
 min_mc = "1.20.5"
