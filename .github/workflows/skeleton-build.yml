@@ -29,7 +29,7 @@ jobs:
           - era: forge-1.12
             loader: forge
             mc: "1.12.2"
-            java: 17
+            java: 25
           - era: forge-1.14
             loader: forge
             mc: "1.14.4"
@@ -157,7 +157,7 @@ jobs:
           - feature_era: forge-1.12
             loader: forge
             mc: "1.12.2"
-            java: 17
+            java: 25
           - feature_era: forge-1.14
             loader: forge
             mc: "1.15.2"
