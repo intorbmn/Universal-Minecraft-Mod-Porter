@@ -156,7 +156,8 @@ Lệnh thủ công hiển thị lỗi. Kiểm tra nền bỏ qua lỗi và khôn
 
 ## 11. Tạo mod mới
 `ummp new` tạo một project mod rỗng build được, cho Forge, NeoForge hoặc Fabric:
-Forge và Fabric từ Minecraft 1.14.4, NeoForge từ 1.20.4. Mod cho 1.14–1.19 build bằng JDK 17
+Forge 1.12.2 và từ 1.14.4, Fabric từ 1.14.4, NeoForge từ 1.20.4. Mod 1.12.2 build bằng JDK 25;
+mod cho 1.14–1.19 build bằng JDK 17
 và biên dịch cho phiên bản Java của bản đó.
 
 ```sh

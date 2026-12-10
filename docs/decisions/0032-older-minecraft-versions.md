@@ -1,6 +1,6 @@
 # ADR 0032: Older Minecraft versions in the Mod Creator
 
-- Status: Accepted (1.14.4-1.19.4); Minecraft 1.12.2-1.14.3 still open
+- Status: Accepted
 - Date: 2026-12-11
 - Phase: 15.G
 
@@ -30,10 +30,16 @@ must compile for the version's own Java (8 for 1.16.x, 16 for 1.17.x).
   `lightLevel(int)` is protected) and the v0 command registry; Forge uses
   `new DeferredRegister<>`, `FMLServerStartingEvent` and `harvestTool`.
 
-## Not yet
-1.12.2-1.14.3 have no official mappings (MCP names), need RetroFuturaGradle or ForgeGradle 3
-on JDK 8, and 1.12 uses `.lang` files and asset-side recipes. That changes the data
-renderer, not only templates, and is left for a later part of 15.G.
+- Part 5 (Forge 1.12.2): RetroFuturaGradle 2.0.3 (the maintained plugin; ForgeGradle 2.3
+  needs download hosts that are gone), MCP `stable_39`, Gradle run on JDK 25, Java 8 toolchain
+  via Foojay. The renderer's `legacy_assets` dialect writes the 1.12 layout (`.lang`, recipes in
+  `assets/`, plural texture folders, `normal` blockstate variant, no loot tables or tags).
+  Eras may set `max_mc`.
+
+## Not covered
+- Minecraft 1.13.x and 1.14-1.14.3: short-lived versions without official mappings or a
+  maintained build plugin; not worth a third set of MCP templates.
+- 1.11 and older: out of scope (phase plan).
 
 ## Consequences
 - Building an old mod needs JDK 17 on the user's computer. Forge 1.16/1.17 also need the old
