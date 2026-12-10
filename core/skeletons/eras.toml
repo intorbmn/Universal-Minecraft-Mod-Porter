@@ -3,6 +3,26 @@
 # the newest era of a loader is open-ended. `skeleton` is a directory next to this file.
 # Gradle and plugin versions are verified by the skeleton build workflow.
 
+# Forge 1.17-1.19.4 (Phase 15.G): ForgeGradle 6 on JDK 17, compiled for the version's Java.
+[[era]]
+id = "forge-1.17"
+loader = "forge"
+min_mc = "1.17"
+java = 17
+release = 16
+gradle = "8.8"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-legacy"
+
+[[era]]
+id = "forge-1.18"
+loader = "forge"
+min_mc = "1.18"
+java = 17
+gradle = "8.8"
+plugin_version = "[6.0.24,6.2)"
+skeleton = "forge-legacy"
+
 [[era]]
 id = "forge-1.20"
 loader = "forge"

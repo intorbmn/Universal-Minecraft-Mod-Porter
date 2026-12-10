@@ -246,7 +246,14 @@ mod tests {
             "fabric-1.20.5"
         );
         assert_eq!(era_for(ModLoader::Forge, "26.3").unwrap().id, "forge-26");
-        assert!(era_for(ModLoader::Forge, "1.19.4").is_none());
+        for (mc, id, release) in [("1.17.1", "forge-1.17", 16), ("1.19.4", "forge-1.18", 17)] {
+            let era = era_for(ModLoader::Forge, mc).unwrap();
+            assert_eq!(
+                (era.id.as_str(), era.java, era.java_release()),
+                (id, 17, release)
+            );
+        }
+        assert!(era_for(ModLoader::Forge, "1.16.5").is_none());
         assert!(era_for(ModLoader::Fabric, "1.11.2").is_none());
         assert!(era_for(ModLoader::NeoForge, "1.20.1").is_none());
     }

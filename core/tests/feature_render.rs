@@ -278,6 +278,15 @@ fn unsupported_versions_refused() {
     ] {
         assert_eq!(feature_era(ModLoader::Fabric, mc).unwrap().id, id, "{mc}");
     }
+    for (mc, id) in [
+        ("1.17.1", "forge-1.17"),
+        ("1.18.2", "forge-1.18"),
+        ("1.19.2", "forge-1.19"),
+        ("1.19.3", "forge-1.19.3"),
+        ("1.19.4", "forge-1.19.4"),
+    ] {
+        assert_eq!(feature_era(ModLoader::Forge, mc).unwrap().id, id, "{mc}");
+    }
     assert_eq!(
         feature_era(ModLoader::Forge, "1.21.4").unwrap().id,
         "forge-1.21.2"

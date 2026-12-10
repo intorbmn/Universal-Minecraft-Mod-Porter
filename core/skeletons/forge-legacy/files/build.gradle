@@ -1,0 +1,33 @@
+plugins {
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '{{plugin_version}}'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of({{java_version}})
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+processResources {
+    inputs.property "version", version
+    filesMatching('META-INF/mods.toml') {
+        expand "version": version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = {{java_release}}
+}
