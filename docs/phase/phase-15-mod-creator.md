@@ -122,7 +122,20 @@ Acceptance and evidence:
 - Desktop: no saved key → refused before a job starts (`ui/src-tauri` test); Creator AI
   section starts the job for the open mod and returns to it (`ui/tests/creator.test.ts`).
 
-Next: 15.G (version coverage down to 1.12.x) — waiting for the user's review.
+Self-test (2026-12-11): a realistic AI reply (speed pad block on Fabric 1.21.1) applied
+through the real pipeline and compiled with Gradle in the `Skeleton build` job
+`AI feature (Fabric MC 1.21.1)`.
+
+### 15.G Version coverage — IN_PROGRESS (parts 1-3 done)
+ADR 0032. Covered now: Fabric 1.16-1.19.4 (eras fabric-1.16/1.17/1.18; feature eras 1.16,
+1.19, 1.19.3, 1.19.4) and Forge 1.16-1.19.4 (eras forge-1.16/1.17/1.18; feature eras 1.16,
+1.17, 1.18, 1.19, 1.19.3, 1.19.4). Evidence: all 46 skeleton and all-features builds green in
+the `Skeleton build` workflow on PR #54 (skeletons 1.16.5, 1.17.1, 1.18.2 per loader; features
+on 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.19.4), plus unit tests for era ranges, the build
+JDK of old eras (`core/tests/jdk.rs`) and the Fabric API minor-line lookup.
+
+Remaining: Forge 1.12.2-1.15.2 and Fabric 1.14-1.15 (MCP mappings, ForgeGradle 2.3/3 on JDK 8,
+`.lang` files and 1.12 asset-side recipes need renderer changes).
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP
