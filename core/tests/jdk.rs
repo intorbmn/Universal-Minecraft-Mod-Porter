@@ -243,11 +243,11 @@ fn build_jdk_comes_from_the_mod_manifest() {
     assert_eq!(s.build_jdk_in(&env, &old, None).unwrap().unwrap().major, 17);
     // An explicit Java version wins; a missing one explains what to install and where.
     let e = s
-        .build_jdk_in(&env, &project, Some(17))
+        .build_jdk_in(&env, &project, Some(11))
         .unwrap_err()
         .to_string();
     assert!(
-        e.contains("Java 17") && e.contains("adoptium.net") && e.contains("Settings"),
+        e.contains("Java 11") && e.contains("adoptium.net") && e.contains("Settings"),
         "{e}"
     );
     // No manifest and no detected version: nothing to choose, the build tool decides.

@@ -11,6 +11,7 @@ base {
     archivesName = mod_id
 }
 
+// ForgeGradle compiles with the version's own Java (8/16/17); Gradle downloads it if needed.
 java.toolchain.languageVersion = JavaLanguageVersion.of(0)
 
 minecraft {
@@ -30,7 +31,6 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 0
 }
 === gradle.properties
 org.gradle.jvmargs=-Xmx3G
