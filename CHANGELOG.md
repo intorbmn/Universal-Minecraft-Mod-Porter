@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (tests on real mods: AppleSkin, Clumps)
+- `analyze`/`port` find mods whose resources are in folders declared in `build.gradle` (`sourceSets.main.resources.srcDirs += 'resources'`), not only `src/main/resources`.
+- The Minecraft version of a source project comes from `gradle.properties` (`minecraft_version`) when present; descriptors without a Minecraft dependency no longer report 1.20.1.
+- `ummp analyze` prints technology findings and the Java version as text instead of debug output.
+- A multi-loader repository root names its mod subfolders (`fabric`, `forge`) instead of "no mod found"; porting one subfolder warns that the output cannot build alone.
+- Loader conversion with a build template keeps the old build's source-folder lines.
+- `ummp new --help` and `docs/CLI.md` list the 15.G version ranges.
+- Ports from before Minecraft 1.13 to 1.13 or newer are refused with an explanation (AppleSkin 1.12 -> 1.20.1 had "succeeded" changing one line).
+- Forge <-> NeoForge conversion renames 11 more classes that only moved package (`api.distmarker`, `fml.loading`, lifecycle events, `ModConfig`, `ForgeConfigSpec` <-> `ModConfigSpec`); AppleSkin's leftover findings fell from 38 to 22.
+
 ### Added
 - Phase 15.G: create mods for Forge 1.12.2 and 1.14.4+ and Fabric 1.14.4+ (properties a version lacks are refused by name); they build with JDK 17 and compile for that version's Java (ADR 0032).
 - Phase 15.F: "Write a feature with AI" in the Create mod screen — describe a feature, AI writes code for the mod's loader and version, and each file is written only after you approve its diff; build and generated files are never changed (ADR 0031).

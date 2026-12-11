@@ -121,7 +121,7 @@ ummp port <input> --recipe <name|file> # recipe fills --to/--from/--loader/--min
 
 ## Create a new mod (Phase 15.A)
 `ummp new` writes an empty, buildable mod project from a bundled skeleton.
-Supported: Forge, NeoForge and Fabric, Minecraft 1.20 and newer.
+Supported: Forge 1.12.2 and 1.14.4+, Fabric 1.14.4+, NeoForge 1.20.4+.
 
 ```sh
 ummp new --list

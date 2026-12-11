@@ -57,3 +57,125 @@ to = "net.minecraftforge.common.MinecraftForge"
 pair = "neoforge->forge"
 from = "NeoForge"
 to = "MinecraftForge"
+
+# Classes that only moved package between Forge and NeoForge (1.20.4+); checked on
+# AppleSkin. APIs that changed meaning (@Cancelable, TickEvent, networking) stay reported.
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.api.distmarker.Dist"
+to = "net.neoforged.api.distmarker.Dist"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.api.distmarker.OnlyIn"
+to = "net.neoforged.api.distmarker.OnlyIn"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.common.ForgeConfigSpec"
+to = "net.neoforged.neoforge.common.ModConfigSpec"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.eventbus.api.Event"
+to = "net.neoforged.bus.api.Event"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.eventbus.api.EventPriority"
+to = "net.neoforged.bus.api.EventPriority"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.ModLoadingContext"
+to = "net.neoforged.fml.ModLoadingContext"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.config.ModConfig"
+to = "net.neoforged.fml.config.ModConfig"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent"
+to = "net.neoforged.fml.event.lifecycle.FMLClientSetupEvent"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent"
+to = "net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.loading.FMLEnvironment"
+to = "net.neoforged.fml.loading.FMLEnvironment"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "net.minecraftforge.fml.loading.FMLPaths"
+to = "net.neoforged.fml.loading.FMLPaths"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.api.distmarker.Dist"
+to = "net.minecraftforge.api.distmarker.Dist"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.api.distmarker.OnlyIn"
+to = "net.minecraftforge.api.distmarker.OnlyIn"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.neoforge.common.ModConfigSpec"
+to = "net.minecraftforge.common.ForgeConfigSpec"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.bus.api.Event"
+to = "net.minecraftforge.eventbus.api.Event"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.bus.api.EventPriority"
+to = "net.minecraftforge.eventbus.api.EventPriority"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.ModLoadingContext"
+to = "net.minecraftforge.fml.ModLoadingContext"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.config.ModConfig"
+to = "net.minecraftforge.fml.config.ModConfig"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.event.lifecycle.FMLClientSetupEvent"
+to = "net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent"
+to = "net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.loading.FMLEnvironment"
+to = "net.minecraftforge.fml.loading.FMLEnvironment"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "net.neoforged.fml.loading.FMLPaths"
+to = "net.minecraftforge.fml.loading.FMLPaths"
+
+[[rename]]
+pair = "forge->neoforge"
+from = "ForgeConfigSpec"
+to = "ModConfigSpec"
+
+[[rename]]
+pair = "neoforge->forge"
+from = "ModConfigSpec"
+to = "ForgeConfigSpec"

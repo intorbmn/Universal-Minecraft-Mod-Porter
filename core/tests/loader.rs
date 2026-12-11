@@ -194,6 +194,29 @@ fn forge_to_neoforge_golden() {
         !w.join(JAVA).join("UmmpNeoForgeEntry.java").exists(),
         "no bridge between (Neo)Forge"
     );
+    // APIs that only moved package in NeoForge are renamed (seen on AppleSkin)...
+    let config = read(w, &format!("{JAVA}/DemoWidgetConfig.java"));
+    for want in [
+        "import net.neoforged.api.distmarker.Dist;",
+        "import net.neoforged.api.distmarker.OnlyIn;",
+        "import net.neoforged.neoforge.common.ModConfigSpec;",
+        "import net.neoforged.bus.api.Event;",
+        "import net.neoforged.fml.ModLoadingContext;",
+        "import net.neoforged.fml.config.ModConfig;",
+        "import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;",
+        "import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;",
+        "import net.neoforged.fml.loading.FMLEnvironment;",
+        "import net.neoforged.fml.loading.FMLPaths;",
+        "new ModConfigSpec.Builder()",
+    ] {
+        assert!(config.contains(want), "missing {want}:\n{config}");
+    }
+    // ...while APIs that changed meaning stay and are reported (@Cancelable is an interface now).
+    assert!(config.contains("import net.minecraftforge.eventbus.api.Cancelable;"));
+    assert!(report
+        .technologies
+        .iter()
+        .any(|f| f.message.contains("eventbus.api.Cancelable")));
     let left = report
         .technologies
         .iter()

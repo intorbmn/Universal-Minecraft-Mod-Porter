@@ -186,6 +186,16 @@ impl MigrationPlanner {
             }
             _ => {}
         }
+        // 1.13 renamed blocks and items, moved data to data packs and replaced mcmod.info and
+        // ForgeGradle 2: a port across it is a rewrite, not a migration.
+        let before_113 = |v: &str| compare_versions(v, "1.13") == Some(Ordering::Less);
+        if before_113(src) && !before_113(tgt) {
+            return Err(MigrationError::InvalidRequest(format!(
+                "Minecraft {src} -> {tgt} crosses the 1.13 update, which changed most mod code, \
+                 resources and the build: UMMP cannot port across it. Create a new mod for {tgt} \
+                 (`ummp new`) and move the code over by hand or with ai-assist"
+            )));
+        }
 
         let mut skipped = Vec::new();
         // version -> from -> rule
