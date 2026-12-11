@@ -283,6 +283,27 @@ fn test_conflicting_mappings_are_not_applied() {
     assert_eq!(plan.skipped.len(), 2);
 }
 
+/// AppleSkin 1.12 -> 1.20.1 "succeeded" with one changed line. Crossing the 1.13 update
+/// (flattening, mcmod.info -> mods.toml, ForgeGradle 2) is a rewrite and must be refused.
+#[test]
+fn ports_across_the_1_13_rewrite_are_refused() {
+    let kb_dir = tempfile::tempdir().unwrap();
+    let kb = KnowledgeBase::open(&kb_dir.path().join("kb.db")).unwrap();
+    for (from, to) in [("1.12", "1.16.5"), ("1.12.2", "1.20.1"), ("1.10.2", "1.13")] {
+        let mut req = request();
+        req.source_minecraft = from.into();
+        req.target_minecraft = to.into();
+        match MigrationPlanner::plan(&kb, &req) {
+            Err(MigrationError::InvalidRequest(m)) => assert!(m.contains("1.13"), "{m}"),
+            other => panic!("{from} -> {to} accepted: {other:?}"),
+        }
+    }
+    let mut ok = request();
+    ok.source_minecraft = "1.12".into();
+    ok.target_minecraft = "1.12.2".into();
+    assert!(MigrationPlanner::plan(&kb, &ok).is_ok());
+}
+
 #[test]
 fn test_downgrade_and_non_numeric_versions_rejected() {
     let kb_dir = tempfile::tempdir().unwrap();

@@ -229,4 +229,6 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - Loader conversion replaces build files only for Minecraft 1.21.1 (the bundled templates); other versions get a "convert build.gradle by hand" note.
 - Fabric loader/API and Yarn versions and `pack_format` for the target come from the knowledge base; when it has none, the report says to update them by hand.
 - Large API redesigns (1.20.5 custom payload networking, NeoForge event changes) are reported for `ai-assist` or manual work, not rewritten.
+- Ports across the 1.13 update (1.12 -> 1.13+) and downgrades are refused. Fabric <-> (Neo)Forge conversions leave most event and API code for review (AppleSkin: 12 of ~20 Java files).
+- `port` does not look loader and Fabric API versions up online (unlike `ummp new`); the report asks to update them by hand.
 
