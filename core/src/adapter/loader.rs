@@ -34,7 +34,7 @@ struct RenameRow {
 const TEMPLATES: &str = include_str!("../loader_templates.toml");
 
 /// Build files for one `(loader, minecraft)` pair.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct Template {
     pub loader: String,
     pub minecraft: String,
@@ -71,6 +71,80 @@ pub fn template(loader: &str, minecraft: &str) -> Option<&'static Template> {
         .template
         .iter()
         .find(|t| t.loader == loader && t.minecraft == minecraft)
+}
+
+/// Value written for a loader or API version nobody knows; the user must set it.
+const UNSET: &str = "UNSET";
+
+/// Build files from the `ummp new` skeleton for versions without a [`template`] row.
+///
+/// Uses the era covering `(loader, minecraft)`. A missing `loader_version` and the Fabric
+/// API version come from the bundled version table, else [`UNSET`] (see [`unset_keys`]).
+#[must_use]
+pub fn skeleton_template(
+    loader: &str,
+    minecraft: &str,
+    loader_version: Option<&str>,
+) -> Option<Template> {
+    use crate::skeleton::{era_for, render, skeleton_files, SkeletonBody};
+    let ml: crate::skeleton::ModLoader = loader.parse().ok()?;
+    let era = era_for(ml, minecraft)?;
+    let table = crate::create_mod::fallback_versions(ml, minecraft);
+    let lv = loader_version
+        .map(str::to_string)
+        .or_else(|| table.as_ref().map(|t| t.loader.clone()))
+        .unwrap_or_else(|| UNSET.into());
+    let api = table.and_then(|t| t.api).unwrap_or_else(|| UNSET.into());
+    let values: BTreeMap<&str, String> = [
+        ("mod_id", "@MOD_ID@".to_string()),
+        ("mod_name", "@MOD_ID@".into()),
+        ("package", "@GROUP@".into()),
+        ("package_path", "@GROUP@".into()),
+        ("main_class", String::new()),
+        ("minecraft_version", minecraft.into()),
+        ("loader_version", lv),
+        ("api_version", api),
+        ("gradle_version", era.gradle.clone()),
+        ("java_version", era.java.to_string()),
+        ("java_release", era.java_release().to_string()),
+        ("plugin_version", era.plugin_version.clone()),
+    ]
+    .into_iter()
+    .collect();
+    let file = |name: &str| {
+        skeleton_files(era).into_iter().find_map(|f| match f.body {
+            SkeletonBody::Text(t) if f.path == name => render(t, &values).ok(),
+            _ => None,
+        })
+    };
+    let props = file("gradle.properties")?
+        .lines()
+        .map(|l| match l.split_once('=') {
+            Some((k, _)) if k.trim() == "mod_version" => format!("{k}=@VERSION@"),
+            _ => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(Template {
+        loader: loader.into(),
+        minecraft: minecraft.into(),
+        gradle: era.gradle.clone(),
+        settings_gradle: file("settings.gradle")?,
+        gradle_properties: props + "\n",
+        build_gradle: file("build.gradle")?
+            + "\n// UMMP: dependencies from the old build\ndependencies {\n@USER_DEPS@\n}\n@ACCESS@",
+    })
+}
+
+/// `gradle.properties` keys a [`skeleton_template`] left as [`UNSET`].
+#[must_use]
+pub fn unset_keys(t: &Template) -> Vec<&str> {
+    t.gradle_properties
+        .lines()
+        .filter_map(|l| l.split_once('='))
+        .filter(|(_, v)| v.trim() == UNSET)
+        .map(|(k, _)| k.trim())
+        .collect()
 }
 
 const BUILD_FILES: &[&str] = &[
@@ -828,8 +902,17 @@ impl LoaderConverter {
         c
     }
 
-    fn template_of(cx: &AdapterContext<'_>, c: &Conv) -> Option<&'static Template> {
-        template(c.to, &cx.plan?.descriptor_target.minecraft)
+    fn template_of(
+        cx: &AdapterContext<'_>,
+        c: &Conv,
+    ) -> Option<std::borrow::Cow<'static, Template>> {
+        let target = &cx.plan?.descriptor_target;
+        template(c.to, &target.minecraft)
+            .map(std::borrow::Cow::Borrowed)
+            .or_else(|| {
+                skeleton_template(c.to, &target.minecraft, target.loader_version.as_deref())
+                    .map(std::borrow::Cow::Owned)
+            })
     }
 
     /// Replaces the build files from the template for the target loader and version.
@@ -1087,8 +1170,16 @@ impl TechAdapter for LoaderConverter {
             .plan
             .map(|p| p.descriptor_target.minecraft.clone())
             .unwrap_or_default();
-        match Self::template_of(cx, &c) {
-            None => out.push(finding(
+        if c.to == "forge" && !c.info.mixins.is_empty() {
+            out.push(finding(
+                Handling::Assisted,
+                &c.descriptor,
+                None,
+                "Forge reads Mixin configs from the jar manifest: add `MixinConfigs` in the build script".into(),
+            ));
+        }
+        let Some(t) = Self::template_of(cx, &c) else {
+            out.push(finding(
                 Handling::Manual,
                 Path::new("build.gradle"),
                 None,
@@ -1096,26 +1187,35 @@ impl TechAdapter for LoaderConverter {
                     "no build template for {} {minecraft}: convert build.gradle and gradle.properties by hand",
                     display(c.to)
                 ),
-            )),
-            Some(t) if !cx.files.iter().any(|f| f == Path::new("gradle/wrapper/gradle-wrapper.properties")) => {
-                out.push(finding(
-                    Handling::Manual,
-                    Path::new("build.gradle"),
-                    None,
-                    format!(
-                        "no Gradle wrapper: add one for Gradle {} (`gradle wrapper --gradle-version {}`)",
-                        t.gradle, t.gradle
-                    ),
-                ));
-            }
-            Some(_) => {}
-        }
-        if c.to == "forge" && !c.info.mixins.is_empty() {
+            ));
+            return out;
+        };
+        let unset = unset_keys(&t);
+        if !unset.is_empty() {
             out.push(finding(
-                Handling::Assisted,
-                &c.descriptor,
+                Handling::Manual,
+                Path::new("gradle.properties"),
                 None,
-                "Forge reads Mixin configs from the jar manifest: add `MixinConfigs` in the build script".into(),
+                format!(
+                    "{} for {} {minecraft} not known offline: set it in gradle.properties",
+                    unset.join(", "),
+                    display(c.to)
+                ),
+            ));
+        }
+        if !cx
+            .files
+            .iter()
+            .any(|f| f == Path::new("gradle/wrapper/gradle-wrapper.properties"))
+        {
+            out.push(finding(
+                Handling::Manual,
+                Path::new("build.gradle"),
+                None,
+                format!(
+                    "no Gradle wrapper: add one for Gradle {} (`gradle wrapper --gradle-version {}`)",
+                    t.gradle, t.gradle
+                ),
             ));
         }
         out
@@ -1190,7 +1290,7 @@ impl TechAdapter for LoaderConverter {
         }
         info.entry = Some(entry.clone());
         if let Some(t) = Self::template_of(cx, &c) {
-            Self::build_edits(cx, &c, t, &mut set);
+            Self::build_edits(cx, &c, &t, &mut set);
         }
         let target = &plan.descriptor_target;
         let (target_rel, text) = match c.to {
@@ -1222,7 +1322,31 @@ impl TechAdapter for LoaderConverter {
 
 #[cfg(test)]
 mod tests {
-    use super::carried_source_sets;
+    use super::{carried_source_sets, skeleton_template, unset_keys};
+
+    #[test]
+    fn skeleton_template_takes_versions_from_the_bundled_table() {
+        let t = skeleton_template("forge", "1.20.1", None).unwrap();
+        assert!(
+            t.gradle_properties.contains("forge_version=47.3.0"),
+            "{}",
+            t.gradle_properties
+        );
+        assert!(t.gradle_properties.contains("mod_version=@VERSION@"));
+        assert!(t.build_gradle.contains("net.minecraftforge.gradle"));
+        assert!(t.build_gradle.contains("@USER_DEPS@"));
+        assert!(unset_keys(&t).is_empty());
+        let f = skeleton_template("fabric", "1.21.1", None).unwrap();
+        assert!(f
+            .gradle_properties
+            .contains("fabric_version=0.102.0+1.21.1"));
+        // A version from the KB wins over the table.
+        let k = skeleton_template("forge", "1.20.1", Some("47.9.9")).unwrap();
+        assert!(k.gradle_properties.contains("forge_version=47.9.9"));
+        let u = skeleton_template("neoforge", "1.21.4", None).unwrap();
+        assert_eq!(unset_keys(&u), ["neo_version"]);
+        assert!(skeleton_template("forge", "1.13.2", None).is_none());
+    }
 
     /// AppleSkin keeps code in `java/` and `resources/`; a new build without those lines
     /// compiles nothing.

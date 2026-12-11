@@ -17,8 +17,12 @@ use std::path::Path;
 pub struct DescriptorTarget {
     pub minecraft: String,
     pub loader: String,
-    /// Loader version for `minecraft`, from the KB compatibility table.
+    /// Loader version for `minecraft`: an online lookup, else the KB compatibility table, else
+    /// the bundled `ummp new` table.
     pub loader_version: Option<String>,
+    /// Fabric API version for `minecraft`, when known (same sources).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -468,6 +472,7 @@ mod tests {
             minecraft: mc.into(),
             loader: loader.into(),
             loader_version: lv.map(Into::into),
+            api_version: None,
         }
     }
 

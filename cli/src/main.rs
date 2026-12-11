@@ -1317,10 +1317,18 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
             kb,
             mappings,
             min_confidence,
+            offline,
             build,
             build_opts,
         } => {
             let services = app_services(&config)?;
+            if !offline {
+                services.set_loader_lookup(Some(ummp_core::port::VersionLookup(
+                    std::sync::Arc::new(|l, mc| {
+                        ummp_ai_providers::lookup(&l.to_string(), mc).map(|v| (v.loader, v.api))
+                    }),
+                )));
+            }
             // Flags win; the recipe fills what was not given.
             let recipe_file = recipe
                 .as_deref()

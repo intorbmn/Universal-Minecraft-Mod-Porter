@@ -276,16 +276,31 @@ fn template_applied_for_known_version() {
 }
 
 #[test]
-fn no_template_is_manual() {
+fn build_comes_from_the_skeleton_when_no_template_matches() {
     let (w, _s, report, _) = convert_to("fabric-src", "fabric", "neoforge", "1.21.4");
-    assert!(read(w.path(), "build.gradle").contains("fabric-loom"));
-    assert!(w
-        .path()
-        .join("src/main/resources/META-INF/neoforge.mods.toml")
-        .exists());
+    let w = w.path();
+    let build = read(w, "build.gradle");
+    assert!(build.contains("id 'net.neoforged.moddev'"), "{build}");
+    assert!(!build.contains("fabric-loom"), "{build}");
+    let props = read(w, "gradle.properties");
+    for want in [
+        "minecraft_version=1.21.4",
+        "mod_id=demowidget",
+        "mod_version=1.0.0",
+        "mod_group_id=com.example.demo",
+    ] {
+        assert!(props.contains(want), "missing {want}: {props}");
+    }
+    assert!(read(w, "settings.gradle").contains("demowidget"));
+    assert!(!report
+        .technologies
+        .iter()
+        .any(|f| f.message.contains("no build template")));
+    // No NeoForge version for 1.21.4 in the KB or the bundled table: the user sets it.
     assert!(report
         .technologies
         .iter()
         .any(|f| f.handling == Handling::Manual
-            && f.message.contains("no build template for NeoForge 1.21.4")));
+            && f.message.contains("neo_version")
+            && f.message.contains("1.21.4")));
 }

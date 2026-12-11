@@ -464,6 +464,7 @@ fn port_json_matches_golden_report_shape() {
             "--json",
             "port",
             source.to_str().unwrap(),
+            "--offline",
             "--from",
             "1.20.1",
             "--to",

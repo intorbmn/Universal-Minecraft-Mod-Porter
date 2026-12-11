@@ -31,6 +31,7 @@ fn opts(input: PathBuf, output: PathBuf) -> PortOptions {
         from: Some("1.21.1".into()),
         zip: false,
         min_confidence: 0.8,
+        lookup: None,
     }
 }
 
@@ -170,4 +171,38 @@ fn port_of_a_subproject_warns_that_it_cannot_build_alone() {
         .warnings
         .iter()
         .any(|w| w.contains("subproject")));
+}
+
+/// `ummp port` looks the loader and Fabric API versions up online, like `ummp new`.
+#[test]
+fn port_uses_looked_up_loader_versions() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let mut o = opts(fixture(), out.clone());
+    o.loader = Some("fabric".into());
+    o.to = "1.21.4".into();
+    o.lookup = Some(ummp_core::port::VersionLookup(std::sync::Arc::new(
+        |l, mc| {
+            assert_eq!((l.to_string().as_str(), mc), ("fabric", "1.21.4"));
+            Ok(("0.99.1".into(), Some("0.120.0+1.21.4".into())))
+        },
+    )));
+    port(&o, &kb(dir.path())).unwrap();
+    let props = std::fs::read_to_string(out.join("gradle.properties")).unwrap();
+    assert!(props.contains("loader_version=0.99.1"), "{props}");
+
+    // A failed lookup is reported, and the port still runs.
+    let out2 = dir.path().join("out2");
+    let mut o2 = opts(fixture(), out2);
+    o2.loader = Some("fabric".into());
+    o2.to = "1.21.4".into();
+    o2.lookup = Some(ummp_core::port::VersionLookup(std::sync::Arc::new(
+        |_, _| Err("offline".into()),
+    )));
+    let r = port(&o2, &kb(dir.path())).unwrap();
+    assert!(r
+        .report
+        .warnings
+        .iter()
+        .any(|w| w.contains("lookup") && w.contains("offline")));
 }

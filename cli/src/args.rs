@@ -450,6 +450,10 @@ pub enum Commands {
         /// Mappings below this confidence are reported, not applied (default: the recipe's, else 0.8).
         #[arg(long)]
         min_confidence: Option<f64>,
+        /// Do not look loader and Fabric API versions up online; use the knowledge base and
+        /// the bundled version table.
+        #[arg(long)]
+        offline: bool,
         /// Build, test and start a server with the ported source (see `ummp build`).
         #[arg(long)]
         build: bool,

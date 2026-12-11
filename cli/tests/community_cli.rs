@@ -171,6 +171,7 @@ fn recipes_are_listed_validated_and_used_by_port() {
         &[
             "port",
             demo_mod().to_str().unwrap(),
+            "--offline",
             "--recipe",
             "demo-gadget-rename",
             "--output",
@@ -214,6 +215,7 @@ fn a_recipe_without_a_case_is_refused_by_validate_and_by_port() {
         &[
             "port",
             demo_mod().to_str().unwrap(),
+            "--offline",
             "--recipe",
             "demo-gadget-rename",
             "--output",

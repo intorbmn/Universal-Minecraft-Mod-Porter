@@ -19,6 +19,24 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+/// Online `(loader, Fabric API)` version lookup for a target, injected by the caller
+/// (`providers` depends on `core`). Same contract as [`crate::app::LoaderLookup`].
+#[derive(Clone)]
+pub struct VersionLookup(
+    #[allow(clippy::type_complexity)]
+    pub  Arc<
+        dyn Fn(crate::skeleton::ModLoader, &str) -> Result<(String, Option<String>), String>
+            + Send
+            + Sync,
+    >,
+);
+
+impl std::fmt::Debug for VersionLookup {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("VersionLookup")
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PortOptions {
     /// Source folder or `.zip` of one.
@@ -34,6 +52,8 @@ pub struct PortOptions {
     /// Also write `<output>.zip`.
     pub zip: bool,
     pub min_confidence: f64,
+    /// Loader versions for the target; `None` = knowledge base, then the bundled table.
+    pub lookup: Option<VersionLookup>,
 }
 
 #[derive(Debug)]
@@ -198,7 +218,7 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
     std::fs::create_dir_all(&output)?;
     copy_project(&source, &output)?;
 
-    let plan = MigrationPlanner::plan(
+    let mut plan = MigrationPlanner::plan(
         kb,
         &MigrationRequest {
             source_minecraft: from,
@@ -208,6 +228,29 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
             source_loader,
         },
     )?;
+    let mut lookup_note = None;
+    if let (Some(lookup), Ok(l)) = (&opts.lookup, plan.descriptor_target.loader.parse()) {
+        match (lookup.0)(l, &opts.to) {
+            Ok((lv, api))
+                if crate::create_mod::usable_version(&lv)
+                    && api.as_deref().is_none_or(crate::create_mod::usable_version) =>
+            {
+                plan.descriptor_target.loader_version = Some(lv);
+                if api.is_some() {
+                    plan.descriptor_target.api_version = api;
+                }
+            }
+            Ok(_) => {
+                lookup_note =
+                    Some("online version lookup returned an unusable version".to_string());
+            }
+            Err(e) => {
+                lookup_note = Some(format!(
+                "online version lookup failed ({e}); used the knowledge base and the bundled table"
+            ));
+            }
+        }
+    }
     let project = DefaultProjectManager
         .open(&output)
         .map_err(|e| PortError::Input(e.to_string()))?;
@@ -222,6 +265,9 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
             session_id: uuid::Uuid::new_v4(),
         },
     )?;
+    if let Some(note) = lookup_note {
+        report.warnings.insert(0, note);
+    }
     if is_subproject(&opts.input) {
         report.warnings.insert(
             0,

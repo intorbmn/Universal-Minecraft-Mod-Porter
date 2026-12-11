@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (loader and version conversion, ADR 0033)
+- Converting to a loader/version without a build template now uses the `ummp new` skeleton of that version, so Fabric/NeoForge -> Forge get a Forge build instead of a "convert by hand" note.
+- `ummp port` looks the loader and Fabric API versions up online like `ummp new` (`--offline` to skip), then falls back to the knowledge base and the bundled table; `fabric_version` is set when known.
+
 ### Fixed (tests on real mods: AppleSkin, Clumps)
 - `analyze`/`port` find mods whose resources are in folders declared in `build.gradle` (`sourceSets.main.resources.srcDirs += 'resources'`), not only `src/main/resources`.
 - The Minecraft version of a source project comes from `gradle.properties` (`minecraft_version`) when present; descriptors without a Minecraft dependency no longer report 1.20.1.

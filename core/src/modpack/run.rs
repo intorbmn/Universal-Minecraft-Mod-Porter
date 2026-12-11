@@ -423,6 +423,7 @@ fn port_sources(
                 from: opts.from_mc.clone(),
                 zip: false,
                 min_confidence: opts.min_confidence,
+                lookup: None,
             },
             kb,
         );
