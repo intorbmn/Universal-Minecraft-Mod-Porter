@@ -21,7 +21,7 @@ file = "META-INF/accesstransformer.cfg"
 [[dependencies.demowidget]]
 modId = "neoforge"
 type = "required"
-versionRange = "[0,)"
+versionRange = "[21.1.77,)"
 ordering = "NONE"
 side = "BOTH"
 

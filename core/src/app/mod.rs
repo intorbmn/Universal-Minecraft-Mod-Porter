@@ -220,6 +220,8 @@ const JOBS_FILE: &str = "jobs.db";
 pub struct AppServices {
     settings: Mutex<Settings>,
     shared: Arc<jobs::Shared>,
+    /// Online loader version lookup for ports; `None` = offline.
+    lookup: Mutex<Option<crate::port::VersionLookup>>,
 }
 
 impl AppServices {
@@ -239,7 +241,13 @@ impl AppServices {
         Ok(Self {
             settings: Mutex::new(current),
             shared,
+            lookup: Mutex::new(None),
         })
+    }
+
+    /// Turns on the online loader version lookup for later ports (`None` turns it off).
+    pub fn set_loader_lookup(&self, lookup: Option<crate::port::VersionLookup>) {
+        *self.lookup.lock().expect("lookup lock") = lookup;
     }
 
     #[must_use]
@@ -817,6 +825,7 @@ impl AppServices {
                 None
             }
         });
+        let lookup = self.lookup.lock().expect("lookup lock").clone();
         let mappings = req.mappings.clone();
         // A recipe is untrusted: it must parse and pass its own cases before the job starts.
         let recipe = match &req.recipe {
@@ -852,6 +861,7 @@ impl AppServices {
                     from: req.from,
                     zip: req.zip,
                     min_confidence: req.min_confidence,
+                    lookup,
                 },
                 &kb,
             )?;

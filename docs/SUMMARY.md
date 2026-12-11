@@ -82,3 +82,4 @@
   - [Mod Creator screen and file editor](decisions/0030-mod-creator-editor.md)
   - [Features written by AI](decisions/0031-ai-written-features.md)
   - [Older Minecraft versions in the Mod Creator](decisions/0032-older-minecraft-versions.md)
+  - [Port build files from skeletons, versions from the lookup](decisions/0033-port-build-files-and-versions.md)

@@ -304,6 +304,20 @@ fn ports_across_the_1_13_rewrite_are_refused() {
     assert!(MigrationPlanner::plan(&kb, &ok).is_ok());
 }
 
+/// AppleSkin 1.16 -> 1.20.1 on Fabric: an empty KB left loader and API versions for the
+/// user; the bundled `ummp new` table knows them.
+#[test]
+fn loader_and_api_versions_fall_back_to_the_bundled_table() {
+    let kb_dir = tempfile::tempdir().unwrap();
+    let kb = KnowledgeBase::open(&kb_dir.path().join("kb.db")).unwrap();
+    let mut req = request();
+    req.target_minecraft = "1.20.1".into();
+    req.target_loader = "fabric".into();
+    let t = MigrationPlanner::plan(&kb, &req).unwrap().descriptor_target;
+    assert_eq!(t.loader_version.as_deref(), Some("0.16.5"));
+    assert_eq!(t.api_version.as_deref(), Some("0.92.2+1.20.1"));
+}
+
 #[test]
 fn test_downgrade_and_non_numeric_versions_rejected() {
     let kb_dir = tempfile::tempdir().unwrap();

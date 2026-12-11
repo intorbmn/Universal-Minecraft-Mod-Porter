@@ -40,3 +40,4 @@ Each ADR has: **Status**, **Context**, **Problem**, **Options**, **Decision**,
 | [0030](0030-mod-creator-editor.md) | Mod Creator screen and file editor | Accepted |
 | [0031](0031-ai-written-features.md) | Features written by AI | Accepted |
 | [0032](0032-older-minecraft-versions.md) | Older Minecraft versions in the Mod Creator | Accepted |
+| [0033](0033-port-build-files-and-versions.md) | Port build files from skeletons, versions from the lookup | Accepted |

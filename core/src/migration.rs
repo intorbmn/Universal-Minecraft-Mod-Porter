@@ -401,6 +401,13 @@ impl MigrationPlanner {
             .filter(|c| compare_versions(&c.minecraft_version, tgt) == Some(Ordering::Equal))
             .map(|c| c.loader_version)
             .max_by(|a, b| compare_versions(a, b).unwrap_or_else(|| a.cmp(b)));
+        let table = request
+            .target_loader
+            .parse()
+            .ok()
+            .and_then(|l| crate::create_mod::fallback_versions(l, tgt));
+        let loader_version = loader_version.or_else(|| table.as_ref().map(|t| t.loader.clone()));
+        let api_version = table.and_then(|t| t.api);
 
         Ok(MigrationPlan {
             request: request.clone(),
@@ -412,6 +419,7 @@ impl MigrationPlanner {
                 minecraft: tgt.clone(),
                 loader: request.target_loader.clone(),
                 loader_version,
+                api_version,
             },
             java: required_java(tgt),
             pack_formats,

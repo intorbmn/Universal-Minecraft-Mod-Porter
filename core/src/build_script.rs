@@ -145,6 +145,9 @@ fn properties_edits(text: &str, target: &DescriptorTarget, warnings: &mut Vec<St
                 {
                     lv.and_then(|lv| retarget_loader(old, lv))
                 }
+                "fabric_version" | "fabric_api_version" if target.api_version.is_some() => {
+                    target.api_version.clone()
+                }
                 k if MANUAL_KEYS.contains(&k) => {
                     warnings.push(format!(
                         "{key}={old}: update manually for Minecraft {mc} (not derivable)"
@@ -223,7 +226,22 @@ mod tests {
             minecraft: mc.into(),
             loader: loader.into(),
             loader_version: lv.map(Into::into),
+            api_version: None,
         }
+    }
+
+    #[test]
+    fn fabric_api_version_is_set_when_known() {
+        let mut t = target("fabric", "1.21.1", Some("0.16.5"));
+        t.api_version = Some("0.102.0+1.21.1".into());
+        let r = migrate_build_file(
+            BuildFile::GradleProperties,
+            "fabric_version=0.34.2+1.16\n",
+            &t,
+            None,
+        );
+        assert_eq!(r.updated, "fabric_version=0.102.0+1.21.1\n");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     }
 
     #[test]

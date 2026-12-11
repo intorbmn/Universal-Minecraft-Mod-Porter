@@ -25,6 +25,7 @@ fuzz_target!(|data: &[u8]| {
                 minecraft: "1.20.1".into(),
                 loader: loader.into(),
                 loader_version: Some("0.15.0".into()),
+                api_version: None,
             };
             let _ = migrate_descriptor(kind, text, &target);
         }

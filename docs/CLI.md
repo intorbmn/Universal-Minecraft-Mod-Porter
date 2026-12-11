@@ -115,6 +115,7 @@ ummp kb import <dir> --kb <file>       # show a summary, ask, then add to your k
 ummp recipe list [--dir <dir>]         # recipes in the data directory
 ummp recipe validate <name|file>       # check a recipe and run its cases
 ummp port <input> --recipe <name|file> # recipe fills --to/--from/--loader/--min-confidence; flags win
+ummp port <input> --to <mc> --offline  # no online loader/Fabric API version lookup (default: look up, like `ummp new`)
 ```
 
 `port --to` is optional when a recipe gives `to`. Formats and rules: [COMMUNITY_RULES.md](COMMUNITY_RULES.md).

@@ -564,6 +564,7 @@ mod tests {
                 minecraft: "1.21.1".into(),
                 loader: "fabric".into(),
                 loader_version: None,
+                api_version: None,
             },
             java: None,
             pack_formats: PackFormats::default(),
