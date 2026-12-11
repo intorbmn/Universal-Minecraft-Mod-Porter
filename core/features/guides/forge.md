@@ -1,5 +1,12 @@
 ## Forge specifics
 
+- **1.12.2:** built with RetroFuturaGradle and MCP `stable_39` names (`net.minecraft.block.Block`,
+  `Material.ROCK`, `CreativeTabs`, `EnumRarity`). Register in `RegistryEvent.Register<Block>` /
+  `<Item>` subscribers, give each object `setRegistryName` and `setTranslationKey`, register item
+  models in `ModelRegistryEvent` (client only), and add commands as `CommandBase` in
+  `FMLServerStartingEvent`. `setHardness`/`setResistance`/`setLightLevel` are protected: call them
+  in a subclass. Resources: `lang/en_us.lang` (`tile.<mod>.<id>.name=...`), recipes in
+  `assets/<mod>/recipes/`, textures in `textures/blocks/` and `textures/items/`; no data packs.
 - **1.14.4-1.15.2:** `new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID)`, commands in
   `FMLServerStartingEvent#getCommandDispatcher()`, `.harvestTool(ToolType.PICKAXE)` instead of
   `requiresCorrectToolForDrops()`, no `fireResistant()`.

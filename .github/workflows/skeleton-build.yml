@@ -26,6 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - era: forge-1.12
+            loader: forge
+            mc: "1.12.2"
+            java: 25
           - era: forge-1.14
             loader: forge
             mc: "1.14.4"
@@ -150,6 +154,10 @@ jobs:
       matrix:
         # Every feature era of core/features/eras.toml, with all five features added.
         include:
+          - feature_era: forge-1.12
+            loader: forge
+            mc: "1.12.2"
+            java: 25
           - feature_era: forge-1.14
             loader: forge
             mc: "1.15.2"

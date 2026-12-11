@@ -134,9 +134,16 @@ fn hostile_text_stays_text() {
             "{}:\n{java}",
             era.id
         );
-        let lang = &files[&PathBuf::from("src/main/resources/assets/demo_widget/lang/en_us.json")];
-        let lang: serde_json::Value = serde_json::from_slice(lang).unwrap();
-        assert_eq!(lang["item.demo_widget.demo_gem"], "Demo \"Gem\"");
+        let a = "src/main/resources/assets/demo_widget/lang";
+        if let Some(lang) = files.get(&PathBuf::from(format!("{a}/en_us.json"))) {
+            let lang: serde_json::Value = serde_json::from_slice(lang).unwrap();
+            assert_eq!(lang["item.demo_widget.demo_gem"], "Demo \"Gem\"");
+        } else {
+            let lang = String::from_utf8(files[&PathBuf::from(format!("{a}/en_us.lang"))].clone());
+            assert!(lang
+                .unwrap()
+                .contains("item.demo_widget.demo_gem.name=Demo \"Gem\""));
+        }
     }
 }
 
@@ -148,18 +155,28 @@ fn empty_manifest_renders_only_content_and_lang() {
             .keys()
             .map(|p| p.to_string_lossy().replace('\\', "/"))
             .collect();
+        // 1.12 keeps `.lang` files (Phase 15.G).
+        let ext = if era.id == "forge-1.12" {
+            "lang"
+        } else {
+            "json"
+        };
         assert_eq!(
             paths,
             [
-                "src/main/java/com/example/demowidget/DemoWidgetContent.java",
-                "src/main/resources/assets/demo_widget/lang/en_us.json",
+                "src/main/java/com/example/demowidget/DemoWidgetContent.java".to_string(),
+                format!("src/main/resources/assets/demo_widget/lang/en_us.{ext}"),
             ],
             "{}",
             era.id
         );
-        let lang: serde_json::Value =
-            serde_json::from_slice(&files[&PathBuf::from(&paths[1])]).unwrap();
-        assert_eq!(lang["demo_widget.name"], "Demo Widget");
+        let raw = String::from_utf8(files[&PathBuf::from(&paths[1])].clone()).unwrap();
+        if ext == "lang" {
+            assert!(raw.contains("demo_widget.name=Demo Widget"), "{raw}");
+        } else {
+            let lang: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(lang["demo_widget.name"], "Demo Widget");
+        }
     }
 }
 
@@ -363,4 +380,55 @@ fn properties_missing_on_old_versions_are_refused_by_name() {
     assert!(feature_era(ModLoader::Fabric, "1.21.1")
         .unwrap()
         .supports("fire_resistant"));
+}
+
+/// Phase 15.G: Minecraft 1.12.2 has no data packs: `.lang` files, recipes under `assets/`,
+/// plural texture folders, the `normal` blockstate variant, and no loot tables or tags.
+#[test]
+fn minecraft_1_12_uses_the_old_resource_layout() {
+    let era = feature_era(ModLoader::Forge, "1.12.2").unwrap();
+    assert_eq!(era.id, "forge-1.12");
+    let files = render(&all_for(era, ALL)).unwrap();
+    let paths: Vec<String> = files
+        .keys()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .collect();
+    let a = "src/main/resources/assets/demo_widget";
+    for want in [
+        format!("{a}/lang/en_us.lang"),
+        format!("{a}/recipes/demo_shaped.json"),
+        format!("{a}/textures/blocks/demo_block.png"),
+        format!("{a}/textures/items/demo_gem.png"),
+        format!("{a}/blockstates/demo_block.json"),
+    ] {
+        assert!(paths.contains(&want), "missing {want} in {paths:#?}");
+    }
+    assert!(
+        !paths
+            .iter()
+            .any(|p| p.contains("/data/") || p.contains("/lang/en_us.json")),
+        "no data packs or JSON lang on 1.12: {paths:#?}"
+    );
+    let text = |p: &str| String::from_utf8(files[&PathBuf::from(p)].clone()).unwrap();
+    let lang = text(&format!("{a}/lang/en_us.lang"));
+    assert!(lang.contains("tile.demo_widget.demo_block.name="), "{lang}");
+    assert!(
+        lang.contains("item.demo_widget.demo_gem.name=Demo \"Gem\""),
+        "{lang}"
+    );
+    assert!(lang.contains("itemGroup.demo_widget.demo_tab="), "{lang}");
+    let state: serde_json::Value =
+        serde_json::from_str(&text(&format!("{a}/blockstates/demo_block.json"))).unwrap();
+    assert_eq!(
+        state["variants"]["normal"]["model"],
+        "demo_widget:demo_block"
+    );
+    let java = text("src/main/java/com/example/demowidget/DemoWidgetContent.java");
+    assert!(java.contains("registerServerCommand"), "{java}");
+    assert!(
+        java.contains("getRequiredPermissionLevel() {\n                return 2;"),
+        "{java}"
+    );
+    assert!(java.contains("setHarvestLevel(\"pickaxe\", 0);"), "{java}");
+    assert!(!era.supports("fire_resistant"));
 }

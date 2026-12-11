@@ -126,7 +126,7 @@ Self-test (2026-12-11): a realistic AI reply (speed pad block on Fabric 1.21.1) 
 through the real pipeline and compiled with Gradle in the `Skeleton build` job
 `AI feature (Fabric MC 1.21.1)`.
 
-### 15.G Version coverage — IN_PROGRESS (parts 1-4 done)
+### 15.G Version coverage — COMPLETED
 ADR 0032. Covered now: Fabric 1.16-1.19.4 (eras fabric-1.16/1.17/1.18; feature eras 1.16,
 1.19, 1.19.3, 1.19.4) and Forge 1.16-1.19.4 (eras forge-1.16/1.17/1.18; feature eras 1.16,
 1.17, 1.18, 1.19, 1.19.3, 1.19.4). Evidence: all 46 skeleton and all-features builds green in
@@ -138,8 +138,11 @@ Part 4 (PR #55): Forge and Fabric 1.14.4-1.15.2 (eras forge-1.14, fabric-1.14); 
 chains per era with refusal of missing properties (`core/tests/feature_render.rs::properties_missing_on_old_versions_are_refused_by_name`);
 skeletons built on 1.14.4 and all features on 1.15.2 in `Skeleton build`.
 
-Remaining: Forge 1.12.2-1.13.2 (MCP mappings, RetroFuturaGradle/ForgeGradle 3 on JDK 8, `.lang`
-files and 1.12 asset-side recipes need renderer changes).
+Part 5 (PR #56): Forge 1.12.2 with RetroFuturaGradle (era forge-1.12, `max_mc`), the 1.12
+resource layout in the renderer (`core/tests/feature_render.rs::minecraft_1_12_uses_the_old_resource_layout`);
+skeleton and all-features builds green in `Skeleton build`.
+
+Not covered (ADR 0032): Minecraft 1.13.x and 1.14-1.14.3; 1.11 and older out of scope.
 
 ## What the user asked for
 - **Create a simple mod by picking features.** The user chooses features from a list; UMMP

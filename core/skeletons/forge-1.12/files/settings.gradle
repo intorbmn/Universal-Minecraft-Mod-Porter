@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        maven {
+            // RetroFuturaGradle, the maintained Gradle plugin for Forge 1.12.2
+            name = 'GTNH Maven'
+            url = 'https://nexus.gtnewhorizons.com/repository/public/'
+            mavenContent {
+                includeGroup 'com.gtnewhorizons'
+                includeGroup 'com.gtnewhorizons.retrofuturagradle'
+            }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+// Minecraft 1.12.2 compiles with Java 8; Gradle downloads it when it is not installed.
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = '{{mod_id}}'

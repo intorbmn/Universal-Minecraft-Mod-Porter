@@ -372,6 +372,13 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
     let mut fields = String::new();
     let mut commands = String::new();
     let item_defs = cx.d_bool("item_definitions");
+    // Minecraft 1.12: no data packs, plural texture folders, `.lang` files (Phase 15.G).
+    let legacy = cx.d_bool("legacy_assets");
+    let (block_tex, item_tex) = if legacy {
+        ("blocks", "items")
+    } else {
+        ("block", "item")
+    };
     let model_ref = |kind: &str, id: &str| format!("{md}:{kind}/{id}");
 
     let mut pickaxe = Vec::new();
@@ -385,11 +392,13 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
         lang.insert(format!("block.{md}.{}", f.id), json!(name));
         lang.insert(format!("item.{md}.{}", f.id), json!(name));
         let a = format!("{res}/assets/{md}");
-        files.insert(
-            format!("{a}/blockstates/{}.json", f.id),
-            json_file(&json!({"variants": {"": {"model": model_ref("block", &f.id)}}})),
-        );
-        files.insert(format!("{a}/models/block/{}.json", f.id), json_file(&json!({"parent": "minecraft:block/cube_all", "textures": {"all": model_ref("block", &f.id)}})));
+        let state = if legacy {
+            json!({"variants": {"normal": {"model": format!("{md}:{}", f.id)}}})
+        } else {
+            json!({"variants": {"": {"model": model_ref("block", &f.id)}}})
+        };
+        files.insert(format!("{a}/blockstates/{}.json", f.id), json_file(&state));
+        files.insert(format!("{a}/models/block/{}.json", f.id), json_file(&json!({"parent": "minecraft:block/cube_all", "textures": {"all": model_ref(block_tex, &f.id)}})));
         files.insert(
             format!("{a}/models/item/{}.json", f.id),
             json_file(&json!({"parent": model_ref("block", &f.id)})),
@@ -398,9 +407,12 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
             files.insert(format!("{a}/items/{}.json", f.id), json_file(&json!({"model": {"type": "minecraft:model", "model": model_ref("block", &f.id)}})));
         }
         files.insert(
-            format!("{a}/textures/block/{}.png", f.id),
+            format!("{a}/textures/{block_tex}/{}.png", f.id),
             solid_png(rgb(f)),
         );
+        if legacy {
+            continue; // 1.12 blocks drop themselves; there are no loot tables or tags
+        }
         files.insert(
             format!("{res}/data/{md}/{}/blocks/{}.json", cx.d_str("loot_dir"), f.id),
             json_file(&json!({"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": format!("{md}:{}", f.id)}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})),
@@ -427,11 +439,14 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
         fields.push_str(&fill(cx.t("item")?, &v)?);
         lang.insert(format!("item.{md}.{}", f.id), json!(text(f, "name")));
         let a = format!("{res}/assets/{md}");
-        files.insert(format!("{a}/models/item/{}.json", f.id), json_file(&json!({"parent": "minecraft:item/generated", "textures": {"layer0": model_ref("item", &f.id)}})));
+        files.insert(format!("{a}/models/item/{}.json", f.id), json_file(&json!({"parent": "minecraft:item/generated", "textures": {"layer0": model_ref(item_tex, &f.id)}})));
         if item_defs {
             files.insert(format!("{a}/items/{}.json", f.id), json_file(&json!({"model": {"type": "minecraft:model", "model": model_ref("item", &f.id)}})));
         }
-        files.insert(format!("{a}/textures/item/{}.png", f.id), solid_png(rgb(f)));
+        files.insert(
+            format!("{a}/textures/{item_tex}/{}.png", f.id),
+            solid_png(rgb(f)),
+        );
     }
 
     for f in of(FeatureKind::CreativeTab) {
@@ -465,6 +480,7 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
     for f in of(FeatureKind::Command) {
         let mut v = cx.vals(&f.id)?;
         let level = usize::try_from(int(f, "permission")).unwrap_or(0).min(4);
+        v.insert("level", level.to_string());
         if level > 0 {
             let mut p = v.clone();
             p.insert("level", level.to_string());
@@ -516,10 +532,12 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
                 .collect::<Result<Vec<_>, _>>()?;
             json!({"type": "minecraft:crafting_shapeless", "ingredients": ings, "result": out})
         };
-        files.insert(
-            format!("{res}/data/{md}/{}/{}.json", cx.d_str("recipe_dir"), f.id),
-            json_file(&body),
-        );
+        let dir = if legacy {
+            format!("{res}/assets/{md}/recipes")
+        } else {
+            format!("{res}/data/{md}/{}", cx.d_str("recipe_dir"))
+        };
+        files.insert(format!("{dir}/{}.json", f.id), json_file(&body));
     }
 
     let mut cv = cx.base.clone();
@@ -527,14 +545,37 @@ pub fn render(m: &ModManifest) -> Result<BTreeMap<PathBuf, Vec<u8>>, FeatureErro
     cv.insert("commands", commands);
     let content = fill(cx.t("content")?.trim_start(), &cv)?;
     files.insert(content_path(m), content.into_bytes());
-    files.insert(
-        format!("{res}/assets/{md}/lang/en_us.json"),
-        json_file(&Json::Object(lang)),
-    );
+    if legacy {
+        files.insert(
+            format!("{res}/assets/{md}/lang/en_us.lang"),
+            lang_file(&lang),
+        );
+    } else {
+        files.insert(
+            format!("{res}/assets/{md}/lang/en_us.json"),
+            json_file(&Json::Object(lang)),
+        );
+    }
     Ok(files
         .into_iter()
         .map(|(k, v)| (PathBuf::from(k), v))
         .collect())
+}
+
+/// A 1.12 `.lang` file: `block.<mod>.<id>` becomes `tile.<mod>.<id>.name`, item names gain
+/// `.name`, one `key=value` per line.
+fn lang_file(lang: &serde_json::Map<String, Json>) -> Vec<u8> {
+    let mut out = String::new();
+    for (k, v) in lang {
+        let key = match k.strip_prefix("block.") {
+            Some(rest) => format!("tile.{rest}.name"),
+            None if k.starts_with("item.") => format!("{k}.name"),
+            None => k.clone(),
+        };
+        let value = v.as_str().unwrap_or_default().replace(['\n', '\r'], " ");
+        let _ = writeln!(out, "{key}={value}");
+    }
+    out.into_bytes()
 }
 
 /// Slash path of the generated content class.

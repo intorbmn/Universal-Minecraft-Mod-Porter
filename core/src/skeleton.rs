@@ -56,6 +56,9 @@ pub struct Era {
     /// Java version the mod is compiled for, when older than the JDK that runs the build.
     #[serde(default)]
     pub release: Option<u32>,
+    /// Last Minecraft version the era builds, when its plugin supports only some versions.
+    #[serde(default)]
+    pub max_mc: Option<String>,
 }
 
 impl Era {
@@ -94,7 +97,12 @@ pub fn era_for(loader: ModLoader, mc: &str) -> Option<&'static Era> {
             matches!(
                 compare_versions(mc, &e.min_mc),
                 Some(Ordering::Greater | Ordering::Equal)
-            )
+            ) && e.max_mc.as_deref().is_none_or(|max| {
+                matches!(
+                    compare_versions(mc, max),
+                    Some(Ordering::Less | Ordering::Equal)
+                )
+            })
         })
         .max_by(|a, b| compare_versions(&a.min_mc, &b.min_mc).unwrap_or(Ordering::Equal))
 }
@@ -264,6 +272,11 @@ mod tests {
             "forge-1.14"
         );
         assert!(era_for(ModLoader::Forge, "1.13.2").is_none());
+        assert_eq!(
+            era_for(ModLoader::Forge, "1.12.2").unwrap().id,
+            "forge-1.12"
+        );
+        assert!(era_for(ModLoader::Forge, "1.12.1").is_none());
         assert!(era_for(ModLoader::Fabric, "1.11.2").is_none());
         assert!(era_for(ModLoader::NeoForge, "1.20.1").is_none());
     }

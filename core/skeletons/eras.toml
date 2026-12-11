@@ -4,6 +4,19 @@
 # Gradle and plugin versions are verified by the skeleton build workflow.
 
 # Forge 1.17-1.19.4 (Phase 15.G): ForgeGradle 6 on JDK 17, compiled for the version's Java.
+# Forge 1.12.2 (Phase 15.G): RetroFuturaGradle with MCP stable_39 names; the plugin needs
+# JDK 25 to run Gradle, the mod compiles with Java 8 (downloaded by Foojay). Source: CleanroomMC TemplateDevEnv.
+[[era]]
+id = "forge-1.12"
+loader = "forge"
+min_mc = "1.12.2"
+max_mc = "1.12.2"
+java = 25
+release = 8
+gradle = "9.7.0"
+plugin_version = "2.0.3"
+skeleton = "forge-1.12"
+
 # 1.14.4 is the first version with official (Mojang) mappings.
 [[era]]
 id = "forge-1.14"
