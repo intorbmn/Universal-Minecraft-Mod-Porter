@@ -94,6 +94,29 @@ fn property(text: &str, keys: &[&str]) -> Option<String> {
 
 /// Lines of the old `dependencies { ... }` block that are not loader/Minecraft setup,
 /// as comments for the user to review.
+/// Source-folder lines of the old build (`sourceSets.main.java.srcDirs += 'java'`), so the
+/// new build still finds the code. Lines inside a block, or from a Kotlin script, cannot be
+/// moved as they are and become review comments.
+fn carried_source_sets(build: &str, kotlin: bool) -> String {
+    let mut out = String::new();
+    for t in build
+        .lines()
+        .map(str::trim)
+        .filter(|t| t.contains("srcDir"))
+    {
+        if !kotlin && t.starts_with("sourceSets.") {
+            let _ = writeln!(out, "{t}");
+        } else {
+            let _ = writeln!(out, "// UMMP: from the old build, review: {t}");
+        }
+    }
+    if out.is_empty() {
+        out
+    } else {
+        format!("\n// UMMP: source folders from the old build\n{out}")
+    }
+}
+
 fn carried_dependencies(build: &str) -> String {
     const LOADER: &[&str] = &[
         "minecraft",
@@ -816,6 +839,7 @@ impl LoaderConverter {
             .iter()
             .find_map(|f| cx.text(Path::new(f)))
             .unwrap_or_default();
+        let kotlin = cx.text(Path::new("build.gradle")).is_none();
         let version = Some(c.info.version.clone())
             .filter(|v| !v.is_empty() && !v.contains("${"))
             .or_else(|| property(&old_props, &["mod_version", "version"]))
@@ -862,7 +886,7 @@ impl LoaderConverter {
         put(
             "build.gradle",
             Some("build.gradle.kts"),
-            fill(&t.build_gradle),
+            fill(&t.build_gradle) + &carried_source_sets(&old_build, kotlin),
         );
         put(
             "settings.gradle",
@@ -1193,5 +1217,39 @@ impl TechAdapter for LoaderConverter {
             set.deletes.push(c.descriptor);
         }
         Ok(set)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::carried_source_sets;
+
+    /// AppleSkin keeps code in `java/` and `resources/`; a new build without those lines
+    /// compiles nothing.
+    #[test]
+    fn source_folders_from_the_old_build_are_kept() {
+        let old = "plugins {}\nsourceSets.main.java.srcDirs += 'java'\nsourceSets.main.resources.srcDirs += 'resources'\n";
+        let out = carried_source_sets(old, false);
+        assert!(
+            out.contains("\nsourceSets.main.java.srcDirs += 'java'\n"),
+            "{out}"
+        );
+        assert!(
+            out.contains("\nsourceSets.main.resources.srcDirs += 'resources'\n"),
+            "{out}"
+        );
+        // Lines from inside a block or a Kotlin script cannot be moved as-is: review comments.
+        let nested =
+            carried_source_sets("sourceSets {\n  main { java { srcDir 'src' } }\n}\n", false);
+        assert!(
+            nested.contains("// UMMP: from the old build, review: main { java { srcDir 'src' } }"),
+            "{nested}"
+        );
+        let kts = carried_source_sets("sourceSets.main.java.srcDir(\"java\")\n", true);
+        assert!(
+            kts.contains("// UMMP: from the old build, review:"),
+            "{kts}"
+        );
+        assert_eq!(carried_source_sets("plugins {}\n", false), "");
     }
 }

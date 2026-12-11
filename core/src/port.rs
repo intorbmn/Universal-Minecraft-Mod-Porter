@@ -212,7 +212,7 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
         .open(&output)
         .map_err(|e| PortError::Input(e.to_string()))?;
     let snapshots = tempfile::tempdir()?;
-    let report = MigrationEngine::default().run(
+    let mut report = MigrationEngine::default().run(
         &plan,
         &project,
         &mut CheckpointStore::new(),
@@ -222,6 +222,12 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
             session_id: uuid::Uuid::new_v4(),
         },
     )?;
+    if is_subproject(&opts.input) {
+        report.warnings.insert(
+            0,
+            "this folder is a subproject of a larger Gradle build (settings.gradle is in a parent folder): shared code and versions kept there were not ported, so the output cannot build alone. Port those folders too, or merge them into this one.".into(),
+        );
+    }
     std::fs::write(
         output.join("UMMP_REPORT.md"),
         format!(
@@ -244,4 +250,14 @@ pub fn port(opts: &PortOptions, kb: &KnowledgeBase) -> Result<PortResult, PortEr
         zip,
         report,
     })
+}
+
+/// A folder without its own `settings.gradle` whose parent has one (multi-loader repositories).
+fn is_subproject(input: &Path) -> bool {
+    let settings = |d: &Path| {
+        ["settings.gradle", "settings.gradle.kts"]
+            .iter()
+            .any(|f| d.join(f).is_file())
+    };
+    input.is_dir() && !settings(input) && input.parent().is_some_and(settings)
 }

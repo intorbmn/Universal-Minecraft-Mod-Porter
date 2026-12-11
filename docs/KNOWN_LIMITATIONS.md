@@ -222,3 +222,11 @@ Phase 13 is in progress; Phase 14 (community) has not started.
 - AI can create files only under `src/main/java` (`.java`) and `src/main/resources` (text files); it cannot change build files, add libraries, generated files or textures.
 - AI-written code is not compiled before you approve it; build the mod to find errors.
 - Results depend on the model; the version guide is sent with every request, but the code can still be wrong.
+
+## Real mod layouts (tested on AppleSkin and Clumps)
+- Resource folders are read from `build.gradle` only when declared on one line (`sourceSets.main.resources.srcDirs += 'x'`, `resources { srcDir 'x' }`); other forms need `src/main/resources`.
+- Multi-loader repositories (`common/` + `fabric/` + `forge/`) are not ported as a whole: one loader folder can be ported, and its output cannot build until the shared code is merged in.
+- Loader conversion replaces build files only for Minecraft 1.21.1 (the bundled templates); other versions get a "convert build.gradle by hand" note.
+- Fabric loader/API and Yarn versions and `pack_format` for the target come from the knowledge base; when it has none, the report says to update them by hand.
+- Large API redesigns (1.20.5 custom payload networking, NeoForge event changes) are reported for `ai-assist` or manual work, not rewritten.
+

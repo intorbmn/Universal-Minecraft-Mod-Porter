@@ -1017,9 +1017,10 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
             } else {
                 println!("Input: {}", path.display());
                 for m in &report.mods {
+                    let java = m.java.map_or_else(|| "unknown".into(), |j| j.to_string());
                     println!(
-                        "{} ({}) v{} | {} | Minecraft {} | Java {:?}",
-                        m.name, m.id, m.version, m.loader, m.minecraft, m.java
+                        "{} ({}) v{} | {} | Minecraft {} | Java {java}",
+                        m.name, m.id, m.version, m.loader, m.minecraft
                     );
                 }
                 if let Some(build) = report.build_system {
@@ -1028,8 +1029,12 @@ fn run(cli: Cli) -> Result<i32, Box<dyn std::error::Error>> {
                 if !report.languages.is_empty() {
                     println!("Languages: {}", report.languages.join(", "));
                 }
-                for tech in &report.technologies {
-                    println!("Technology: {tech:?}");
+                if !report.technologies.is_empty() {
+                    println!("Technologies:");
+                    print!(
+                        "{}",
+                        ummp_core::adapter::findings_text(&report.technologies)
+                    );
                 }
             }
         }

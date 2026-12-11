@@ -298,6 +298,30 @@ impl AppServices {
             .analyze(&project.root, &fs)
             .map_err(input_err)?;
         if report.mods.is_empty() {
+            // Multi-loader repositories (common/ + fabric/ + forge/) keep one mod per subfolder.
+            let mut subs: Vec<String> = std::fs::read_dir(&project.root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+                .filter(|e| {
+                    crate::analyzer::IAnalyzer::analyze(
+                        &crate::analyzer::SourceScanner,
+                        &e.path(),
+                        &fs,
+                    )
+                    .is_ok_and(|r| !r.mods.is_empty())
+                })
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
+            subs.sort();
+            if !subs.is_empty() {
+                return Err(AppError::Input(format!(
+                    "{} is a multi-loader project: the mods are in {}. Choose one of those folders; code shared from other folders (such as common) is not included.",
+                    input.display(),
+                    subs.join(", ")
+                )));
+            }
             return Err(AppError::Input(format!(
                 "no mod found in {}. Choose the mod's source folder (it contains the descriptor, e.g. fabric.mod.json).",
                 input.display()

@@ -894,6 +894,31 @@ fn ai_gate_cancel_means_reject() {
     );
 }
 
+/// Multi-loader repositories (common/ + fabric/ + forge/) hold their mods in subfolders.
+#[test]
+fn analyze_names_the_mod_subfolders_of_a_multiloader_project() {
+    let d = tempdir().unwrap();
+    let svc = services(d.path());
+    let root = d.path().join("demo_widget");
+    for (sub, file, text) in [
+        ("fabric", "src/main/resources/fabric.mod.json", r#"{"schemaVersion":1,"id":"demo_widget","version":"1.0.0"}"#),
+        ("forge", "src/main/resources/META-INF/mods.toml", "modLoader=\"javafml\"\nloaderVersion=\"[47,)\"\n[[mods]]\nmodId=\"demo_widget\"\nversion=\"1.0.0\"\n"),
+        ("common", "src/main/java/Demo.java", "class Demo {}"),
+    ] {
+        let p = root.join(sub).join(file);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+    let Err(AppError::Input(msg)) = svc.analyze(&root) else {
+        panic!("a multi-loader root is not one mod");
+    };
+    assert!(msg.contains("fabric") && msg.contains("forge"), "{msg}");
+    assert!(
+        !msg.contains("common,") && msg.contains("multi-loader"),
+        "{msg}"
+    );
+}
+
 // ---- 15.F: a feature written by AI ----
 
 /// ★ mutation: skip the approval gate in `start_ai_feature` and the "waits" check goes red.

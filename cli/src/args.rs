@@ -470,8 +470,8 @@ pub enum Commands {
         #[command(subcommand)]
         cmd: JdkCmd,
     },
-    /// Create a new, empty mod project from a skeleton (Forge, NeoForge, Fabric; Minecraft
-    /// 1.20 and newer). `--list` shows the supported loader and version ranges.
+    /// Create a new, empty mod project from a skeleton (Forge 1.12.2 and 1.14.4+, Fabric
+    /// 1.14.4+, NeoForge 1.20.4+). `--list` shows the supported loader and version ranges.
     New {
         /// Loader: forge, neoforge or fabric.
         #[arg(long, required_unless_present = "list")]

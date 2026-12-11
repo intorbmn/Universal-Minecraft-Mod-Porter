@@ -616,6 +616,51 @@ fn detect_java_version(manifest: &str) -> Option<JavaVersion> {
     None
 }
 
+/// Resource folders of a source project.
+///
+/// `src/main/resources` first, then folders the Gradle build declares on one line
+/// (`sourceSets.main.resources.srcDirs += 'resources'`, `resources { srcDir 'res' }`).
+/// Folders outside the project are ignored.
+pub fn resource_roots(root: &Path, fs: &dyn FileSystem) -> Vec<PathBuf> {
+    let mut roots = vec![root.join("src/main/resources")];
+    for script in ["build.gradle", "build.gradle.kts"] {
+        let Some(text) = fs
+            .read(&root.join(script))
+            .ok()
+            .and_then(|b| String::from_utf8(b).ok())
+        else {
+            continue;
+        };
+        for line in text
+            .lines()
+            .filter(|l| l.contains("resources") && l.contains("srcDir"))
+        {
+            // Quoted values are every second piece when splitting on quotes.
+            for quoted in line.split(['\'', '"']).skip(1).step_by(2) {
+                if let Ok(p) = crate::filesystem::resolve_within(root, Path::new(quoted)) {
+                    if !roots.contains(&p) {
+                        roots.push(p);
+                    }
+                }
+            }
+        }
+    }
+    roots
+}
+
+/// `minecraft_version` (or `mc_version`) from `gradle.properties`, when it is a plain version.
+fn gradle_minecraft_version(root: &Path, fs: &dyn FileSystem) -> Option<String> {
+    let text = String::from_utf8(fs.read(&root.join("gradle.properties")).ok()?).ok()?;
+    text.lines().find_map(|l| {
+        let (k, v) = l.split_once('=')?;
+        let v = v.trim();
+        (matches!(k.trim(), "minecraft_version" | "mc_version")
+            && !v.is_empty()
+            && v.chars().all(|c| c.is_ascii_digit() || c == '.'))
+        .then(|| v.to_string())
+    })
+}
+
 // 4.2 Source tree scan
 pub struct SourceScanner;
 
@@ -640,8 +685,20 @@ impl IAnalyzer for SourceScanner {
             report.languages.push("scala".into());
         }
 
-        // Source projects keep their descriptors under src/main/resources (Phase 9).
-        let res = project_root.join("src/main/resources");
+        // Descriptors live in a resource folder: src/main/resources or one the build declares.
+        let descriptors = [
+            "META-INF/mods.toml",
+            "META-INF/neoforge.mods.toml",
+            "fabric.mod.json",
+            "quilt.mod.json",
+            "mcmod.info",
+        ];
+        let roots = resource_roots(project_root, fs.as_ref());
+        let res = roots
+            .iter()
+            .find(|r| descriptors.iter().any(|d| fs.exists(&r.join(d))))
+            .unwrap_or(&roots[0])
+            .clone();
         let read = |rel: &str| -> String {
             let p = res.join(rel);
             if fs.exists(&p) {
@@ -671,7 +728,16 @@ impl IAnalyzer for SourceScanner {
         .iter()
         .any(|s| !s.is_empty());
         if any {
-            if let Ok((loader, metadata)) = parse_jar_metadata(&files) {
+            if let Ok((loader, mut metadata)) = parse_jar_metadata(&files) {
+                // The build's exact version beats a descriptor range or a missing dependency.
+                if let Some(mc) = gradle_minecraft_version(project_root, fs.as_ref()) {
+                    let (major, minor, patch) = parse_version(&mc);
+                    metadata.minecraft = MinecraftVersion {
+                        major,
+                        minor,
+                        patch,
+                    };
+                }
                 let minecraft = detect_minecraft_version(&metadata);
                 report.mods.push(ModAnalysis {
                     metadata,
@@ -813,6 +879,60 @@ mod tests {
         let fs = LocalFileSystem;
         let jars = find_jars(dir.path(), &fs).unwrap();
         assert_eq!(jars.len(), 0, "unexpected jars: {jars:?}");
+    }
+
+    /// Real mods (AppleSkin) keep resources in folders declared in build.gradle.
+    #[test]
+    fn source_scanner_reads_resource_folders_declared_in_gradle() {
+        let dir = tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("build.gradle"),
+            "sourceSets.main.java.srcDirs += 'java'\nsourceSets.main.resources.srcDirs += 'resources'\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.path().join("resources")).unwrap();
+        std::fs::write(
+            dir.path().join("resources/fabric.mod.json"),
+            r#"{"schemaVersion":1,"id":"demo_widget","version":"1.0.0","depends":{"minecraft":"1.20.1"}}"#,
+        )
+        .unwrap();
+        let fs: Arc<dyn FileSystem> = Arc::new(LocalFileSystem);
+        let report = SourceScanner.analyze(dir.path(), &fs).unwrap();
+        assert_eq!(report.mods.len(), 1, "{report:?}");
+        assert_eq!(report.mods[0].metadata.mod_id, "demo_widget");
+        // A declared folder outside the project is ignored.
+        std::fs::write(
+            dir.path().join("build.gradle"),
+            "sourceSets { main { resources { srcDir '../outside' } } }\n",
+        )
+        .unwrap();
+        std::fs::remove_dir_all(dir.path().join("resources")).unwrap();
+        assert!(SourceScanner
+            .analyze(dir.path(), &fs)
+            .unwrap()
+            .mods
+            .is_empty());
+    }
+
+    /// AppleSkin 1.21 declares no Minecraft dependency; the build's version is the truth.
+    #[test]
+    fn source_scanner_takes_the_minecraft_version_from_gradle_properties() {
+        let dir = tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("src/main/resources")).unwrap();
+        std::fs::write(
+            dir.path().join("src/main/resources/fabric.mod.json"),
+            r#"{"schemaVersion":1,"id":"demo_widget","version":"1.0.0","depends":{"fabricloader":"*"}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("gradle.properties"),
+            "minecraft_version=1.21\n",
+        )
+        .unwrap();
+        let fs: Arc<dyn FileSystem> = Arc::new(LocalFileSystem);
+        let report = SourceScanner.analyze(dir.path(), &fs).unwrap();
+        assert_eq!(report.mods[0].metadata.minecraft.to_string(), "1.21.0");
+        assert_eq!(report.mods[0].detected_minecraft.to_string(), "1.21.0");
     }
 
     #[test]

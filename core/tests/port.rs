@@ -139,3 +139,35 @@ fn port_refuses_non_empty_output() {
         "mine"
     );
 }
+
+/// Multi-loader repositories (Clumps): porting one loader folder leaves the shared code and
+/// versions behind, so the report must say the output cannot build alone.
+#[test]
+fn port_of_a_subproject_warns_that_it_cannot_build_alone() {
+    let t = tempfile::tempdir().unwrap();
+    let repo = t.path().join("repo");
+    let sub = repo.join("fabric");
+    for rel in ummp_core::checkpoint::collect_files(&fixture()).unwrap() {
+        let dest = sub.join(&rel);
+        std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        std::fs::copy(fixture().join(&rel), dest).unwrap();
+    }
+    std::fs::write(repo.join("settings.gradle"), "include 'common', 'fabric'\n").unwrap();
+    let _ = std::fs::remove_file(sub.join("settings.gradle"));
+    let r = port(&opts(sub, t.path().join("out")), &kb(t.path())).unwrap();
+    assert!(
+        r.report
+            .warnings
+            .iter()
+            .any(|w| w.contains("subproject") && w.contains("cannot build")),
+        "{:?}",
+        r.report.warnings
+    );
+    // A standalone project gets no such warning.
+    let alone = port(&opts(fixture(), t.path().join("out2")), &kb(t.path())).unwrap();
+    assert!(!alone
+        .report
+        .warnings
+        .iter()
+        .any(|w| w.contains("subproject")));
+}
